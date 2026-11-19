@@ -15,27 +15,24 @@ remotelabs-website/
 │   ├── manifest.json              # Web app manifest (edit here)
 │   ├── assets/                    # Only experimental-only assets (fontawesome)
 │   │   └── fontawesome/            # Shared fonts/images/videos are NOT stored
-│   │                              # here; the build copies them from
-│   │                              # production_source/assets/
+│   │                              # here; the preview build copies them from
+│   │                              # site/assets/
 │   └── README.md                  # This file
 │
-├── experimental_deploy/           # 🎯 BUILD OUTPUT (auto-generated)
-│   ├── index.html                 # Minified HTML
-│   ├── styles.min.css             # Minified CSS
-│   ├── script.min.js              # Minified JavaScript
+├── experimental_deploy/           # 🎯 PREVIEW OUTPUT (auto-generated, gitignored)
+│   ├── index.html
+│   ├── styles.css
+│   ├── script.js
 │   ├── manifest.json
-│   └── assets/                    # Copied assets
+│   └── assets/                    # Copied from site/ + fontawesome overlay
 │
-├── production_source/            # Current production source
-│   └── ...                        # (do not edit directly)
-│
-├── deploy/                       # Current production build
-│   └── ...                        # (do not edit directly)
+├── site/                         # The production website (do not edit directly)
+│   └── ...
 │
 └── scripts/
-    ├── sync-experimental.js       # Cross-platform sync script
+    ├── sync-experimental.js       # Cross-platform sync script (experimental/ -> site/)
     ├── sync-experimental.bat      # Windows sync script
-    ├── build-experimental.js      # Build experimental version
+    ├── build-experimental.js      # Build experimental preview
     └── build-experimental.bat     # Windows build script
 ```
 
@@ -107,7 +104,7 @@ open experimental_deploy/index.html
 ### Phase 3: Sync to Production
 ```
 ┌─────────────────────────────────────────────────────────────┐
-│  SYNC to production_source/                            │
+│  SYNC to site/                                          │
 │  └── Dry run first:                                    │
 │      node scripts/sync-experimental.js --dry-run        │
 │  └── Then sync:                                        │
@@ -117,18 +114,18 @@ open experimental_deploy/index.html
                           ▼
 ```
 
-### Phase 4: Build & Deploy
+### Phase 4: Version & Deploy
 ```
 ┌─────────────────────────────────────────────────────────────┐
-│  BUILD production                                    │
-│  └── cd production_source                             │
-│  └── npm run build                                    │
+│  BUMP VERSION (syncs ?v= / CACHE_NAME into site/)       │
+│  └── node scripts/bump-version.js                       │
 └─────────────────────────────────────────────────────────────┘
                           │
                           ▼
 ┌─────────────────────────────────────────────────────────────┐
-│  DEPLOY to server                                     │
-│  └── Copy files from deploy/ to your web server          │
+│  DEPLOY to server                                       │
+│  └── Upload the site/ folder to your web server           │
+│  └── node scripts/verify-live.js                          │
 └─────────────────────────────────────────────────────────────┘
 ```
 
@@ -137,7 +134,8 @@ open experimental_deploy/index.html
 ## 📚 Script Reference
 
 ### sync-experimental.js / sync-experimental.bat
-Synchronizes files from `experimental/` to `production_source/`.
+Synchronizes files from `experimental/` to `site/` (the folder uploaded to the
+web server).
 
 **Usage:**
 ```bash
@@ -150,8 +148,6 @@ node scripts/sync-experimental.js [options]
 |--------|-------------|---------|
 | `--dry-run` | Preview changes without copying | `node scripts/sync-experimental.js --dry-run` |
 | `--force` | Skip confirmation prompts | `node scripts/sync-experimental.js --force` |
-| `--build` | Run `npm run build` after syncing | `node scripts/sync-experimental.js --force --build` |
-| `--deploy` | Copy to `deploy/` after building | `node scripts/sync-experimental.js --force --build --deploy` |
 | `--exp-build` | Build `experimental_deploy/` | `node scripts/sync-experimental.js --exp-build` |
 | `--interactive` | Confirm each file individually | `node scripts/sync-experimental.js --interactive` |
 | `--all` | Sync all files (including deletions) | `node scripts/sync-experimental.js --all` |
@@ -164,15 +160,15 @@ node scripts/sync-experimental.js --dry-run
 # Sync with confirmation
 node scripts/sync-experimental.js
 
-# Full sync: copy, build, deploy
-node scripts/sync-experimental.js --force --build --deploy
-
-# Build experimental preview only
-node scripts/sync-experimental.js --exp-build
+# Sync and rebuild the experimental preview
+node scripts/sync-experimental.js --force --exp-build
 ```
 
+After syncing, run `node scripts/bump-version.js` from the repo root to bump
+`VERSION` and sync the `?v=` / `CACHE_NAME` strings into `site/`.
+
 ### build-experimental.js / build-experimental.bat
-Creates a production-like build in `experimental_deploy/` for preview.
+Creates a production-like preview in `experimental_deploy/` (gitignored).
 
 **Usage:**
 ```bash
@@ -182,14 +178,11 @@ node scripts/build-experimental.js
 **What it does:**
 - Cleans the `experimental_deploy/` folder
 - Copies all files from `experimental/` to `experimental_deploy/`
-- Minifies CSS to `styles.min.css`
-- Minifies JavaScript to `script.min.js`
-- Updates HTML references to use minified files with version query strings
-- Copies shared assets (fonts/images/videos) from `production_source/assets/`
+- Points HTML references at `styles.css` / `script.js` with a `?v=exp` query
+  (no minification - the preview serves the same files production serves)
+- Copies shared assets (fonts/images/videos) and icons from `site/`
 - Merges in `experimental/assets/fontawesome/`
-- Copies icons from root
-
-**Note:** Requires `clean-css` and `uglify-js` npm packages to be installed. If not available, it falls back to copying original files.
+- Regenerates the partner-logo markup with `?v=exp`
 
 ---
 
@@ -288,10 +281,10 @@ git push origin experimental/new-layout
 - [ ] Run `node scripts/sync-experimental.js --dry-run`
 
 ### 4. After Syncing
-- [ ] Run `npm run build` in `production_source/`
-- [ ] Test in `deploy/index.html`
-- [ ] Update version numbers (see below)
-- [ ] Commit the production changes
+- [ ] Run `node scripts/bump-version.js` from the repo root (bumps VERSION, syncs `site/`)
+- [ ] Run `npm test` and `node scripts/check-links.js site`
+- [ ] Commit `VERSION` and `site/` together
+- [ ] Upload `site/` to the server, then `node scripts/verify-live.js`
 
 ---
 
@@ -306,11 +299,9 @@ When syncing files that affect caching, **you must update version numbers**:
    const CACHE_NAME = 'remotelabs-v3';  // Bump this number!
    ```
 
-2. **HTML Files** - Asset references
-   ```html
-   <link rel="stylesheet" href="styles.min.css?v=3">
-   <script src="script.min.js?v=3" defer></script>
-   ```
+2. **HTML Files** - Asset references (e.g. `styles.css?v=3`,
+   `script.js?v=3`) — in practice just run `node scripts/bump-version.js`,
+   which rewrites every `?v=` in `site/` from the root `VERSION` file
 
 3. **`manifest.json`** - Theme color (if changed)
 
@@ -321,16 +312,11 @@ When syncing files that affect caching, **you must update version numbers**:
 ## 🔧 Troubleshooting
 
 ### "Module not found" errors
-If you get errors about missing modules when running build scripts:
+If you get errors about missing modules when running test scripts:
 ```bash
-# Install the required packages
-cd production_source
+# Install the dev dependencies at the repo root
 npm install
 ```
-
-The required packages are:
-- `clean-css` - For CSS minification
-- `uglify-js` - For JavaScript minification
 
 ### experimental_deploy not updating
 ```bash
@@ -352,14 +338,14 @@ node scripts/sync-experimental.js --force
 
 ## 📊 Comparison: Development vs Production
 
-| Aspect | experimental/ | production_source/ | deploy/ |
-|--------|--------------|-------------------|---------|
-| Purpose | Development sandbox | Source of truth | Production-ready |
-| Files | Full source | Full source | Minified |
-| Editing | ✅ Yes | ❌ No (sync from experimental) | ❌ No |
-| Testing | Direct or via experimental_deploy/ | Via deploy/ | Final check |
-| Build | Manual (build-experimental.js) | `npm run build` | Auto-generated |
-| Deploy | Never | Never | Copy to server |
+| Aspect | experimental/ | site/ |
+|--------|--------------|-------|
+| Purpose | Development sandbox | The production website |
+| Files | Full source | Full source (served as-is) |
+| Editing | ✅ Yes | ❌ No (sync from experimental) |
+| Testing | Direct or via experimental_deploy/ | Upload + `verify-live.js` |
+| Build | Preview only (build-experimental.js) | None — no build step |
+| Deploy | Never | Upload this folder to the server |
 
 ---
 
@@ -394,22 +380,17 @@ node scripts/sync-experimental.js --dry-run
 node scripts/sync-experimental.js --force
 ```
 
-**5. Build production:**
+**5. Bump the version (syncs `?v=` / `CACHE_NAME` into site/):**
 ```bash
-cd production_source
-npm run build
-cd ..
+node scripts/bump-version.js
+npm test && node scripts/check-links.js site
 ```
 
-**6. Test production build:**
+**6. Deploy to server:**
 ```bash
-open deploy/index.html
-```
-
-**7. Deploy to server:**
-```bash
-# Copy all files from deploy/ to your web server
-scp -r deploy/* user@server:/path/to/website/
+# Upload all files from site/ to your web server
+scp -r site/* user@server:/path/to/website/
+node scripts/verify-live.js
 ```
 
 ---

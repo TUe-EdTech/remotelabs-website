@@ -14,17 +14,16 @@ Keep `TODO.md` accurate as you work:
 - When you discover a new issue or follow-up, add it to `TODO.md`.
 - Record decisions that should not be re-litigated (e.g. "keep the
   original hero video, do not re-propose re-encoding") in the commit
-  message and, where long-lived, in `README.md` or
-  `production_source/AGENTS.md`.
+  message and, where long-lived, in `README.md` or `DEVELOPMENT.md`.
 
 ## Keep documentation current
 
 These documents must be reviewed and updated in the same change whenever
-you make a major change (new feature, workflow or build change, repo
-structure change), and periodically otherwise:
+you make a major change (new feature, workflow or repo structure change),
+and periodically otherwise:
 
-- `README.md` — project README (overview, folder structure, workflows, build commands)
-- `production_source/AGENTS.md` — detailed development guide
+- `README.md` — project README (overview, folder structure, workflows, commands)
+- `DEVELOPMENT.md` — detailed development guide
 - `TODO.md` — improvement tracker
 - This file
 
@@ -34,17 +33,17 @@ docs in the same commit as the change.
 
 Essential context for any change:
 
-- `production_source/AGENTS.md` is the detailed development guide
-  (structure, standards, caching, testing, deployment).
+- `DEVELOPMENT.md` is the detailed development guide (structure, standards,
+  caching, testing, deployment).
+- The site lives in `site/` — edit there and upload that folder to the web
+  server. There is no build step and no `deploy/` output folder; the server
+  compresses text via `mod_deflate` (see `site/.htaccess`).
 - The root `VERSION` file is the single source of truth for asset/cache
   versions. Release ritual: bump `VERSION` (or run
-  `node scripts/bump-version.js`, which bumps PATCH and builds in one
-  step), run `cd production_source && npm run build:full`, commit source
-  and `deploy/` together. The build syncs version strings; it never bumps.
-  `npm test` fails if source or `deploy/` drift from `VERSION`.
-- CI (`.github/workflows/build-and-deploy.yml`) runs `npm test`,
-  `node scripts/check-links.js deploy` and Lighthouse budgets
-  (`lighthouserc.json`) on every push/PR to main, then auto-commits the
-  rebuilt `deploy/` on main.
-- CSS minification uses the clean-css library API in `build.js`; a failed
-  minification is fatal by design - never reintroduce a silent fallback.
+  `node scripts/bump-version.js`, which bumps PATCH and syncs in one
+  step), commit `VERSION` and `site/` together. The sync
+  (`scripts/sync-version.js`) rewrites version strings in place; it never
+  bumps. `npm test` (repo root) fails if `site/` drifts from `VERSION`.
+- CI (`.github/workflows/ci.yml`) runs `npm test`,
+  `node scripts/check-links.js site` and Lighthouse budgets
+  (`lighthouserc.json`, served from `site/`) on every push/PR to main.

@@ -1,26 +1,25 @@
 #!/usr/bin/env node
 // Bumps the PATCH number in the root VERSION file (the single source of
-// truth for CACHE_NAME / ASSET_VERSION) and then runs the canonical build
-// (production_source/build.js), which syncs the new version into sw.js,
-// the HTML pages and fonts.css and regenerates deploy/.
+// truth for CACHE_NAME / ASSET_VERSION) and then syncs the new version into
+// the site files in place (site/sw.js, site/index.html, site/privacy.html,
+// site/assets/fonts/fonts.css) via scripts/sync-version.js.
 //
-// CI never runs this script - it only runs `npm run build:full`, which
-// never bumps - so this cannot drift deploy/ ahead of the committed source
-// the way the old auto-bump inside build.js did.
+// There is no build output folder anymore - site/ is the folder you upload -
+// so a version bump can never drift out of sync with anything.
 //
 // Run with: node scripts/bump-version.js
-// (equivalent manual ritual: edit VERSION, then `npm run build:full`)
+// (equivalent manual ritual: edit VERSION, then `node scripts/sync-version.js`)
 
 'use strict';
 
 const fs = require('fs');
 const path = require('path');
-const { execSync } = require('child_process');
+const { syncVersions } = require('./sync-version.js');
 
 const ROOT = path.join(__dirname, '..');
 const VERSION_PATH = path.join(ROOT, 'VERSION');
 
-console.log('Bumping PATCH version in VERSION and rebuilding...\n');
+console.log('Bumping PATCH version in VERSION and syncing site/...\n');
 
 let data;
 try {
@@ -49,21 +48,17 @@ fs.writeFileSync(VERSION_PATH, updated);
 console.log('✓ VERSION: ' + cacheMatch[1] + ' -> ' + bumped + '\n');
 
 try {
-  execSync('npm run build:full', {
-    cwd: path.join(ROOT, 'production_source'),
-    stdio: 'inherit'
-  });
+  syncVersions();
 } catch (error) {
-  console.error('\n✗ Build failed:', error.message);
+  console.error('\n✗ Version sync failed:', error.message);
   process.exit(1);
 }
 
 console.log('\n' + '='.repeat(60));
-console.log('Version bumped to ' + bumped + ' and build completed.');
+console.log('Version bumped to ' + bumped + ' and synced into site/.');
 console.log('='.repeat(60));
-console.log('\nThe build synced the new version into sw.js, index.html,');
-console.log('privacy.html and fonts.css, and regenerated deploy/.');
 console.log('\nNext steps:');
-console.log('  1. Run `npm test` in production_source/ and `node scripts/check-links.js deploy`');
-console.log('  2. Commit source and deploy/ together');
-console.log('  3. Deploy to server; test in incognito mode to verify cache invalidation');
+console.log('  1. Run `npm test` and `node scripts/check-links.js site` from the repo root');
+console.log('  2. Commit VERSION + site/ together');
+console.log('  3. Upload site/ to the server, then run `node scripts/verify-live.js`');
+console.log('     and test in incognito mode to verify cache invalidation');

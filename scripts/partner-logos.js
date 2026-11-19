@@ -4,9 +4,10 @@
  * Shared partner-logo HTML generation.
  *
  * Reads image files from a partner-logos directory, generates <a>/<img>
- * markup for each, and injects it into the #partnerLogos placeholder in
- * the given HTML file. Used by both production_source/build.js and
- * scripts/build-experimental.js to avoid duplicating the logic.
+ * markup for each, and injects it into the #partnerLogos div in the given
+ * HTML file, in place - the generated markup is committed source, there is
+ * no build step. Used standalone (node scripts/partner-logos.js regenerates
+ * site/index.html) and by scripts/build-experimental.js for preview builds.
  */
 
 'use strict';
@@ -117,6 +118,19 @@ function generatePartnerLogosHTML(logosDir, htmlPath, log, version) {
     fs.writeFileSync(htmlPath, htmlContent);
     logger(`Generated HTML for ${logoFiles.length} partner logos`, 'success');
     return logoFiles.length;
+}
+
+// CLI: regenerate the partner-logo markup in site/index.html from the logo
+// files in site/assets/images/logos/partner-logos/ (run after adding,
+// removing or renaming a logo file).
+if (require.main === module) {
+    const repoRoot = path.join(__dirname, '..');
+    const logosDir = path.join(repoRoot, 'site', 'assets', 'images', 'logos', 'partner-logos');
+    const htmlPath = path.join(repoRoot, 'site', 'index.html');
+    const count = generatePartnerLogosHTML(logosDir, htmlPath);
+    if (count > 0) {
+        console.log('Remember to bump VERSION (node scripts/bump-version.js) so the new logo URLs are cache-busted.');
+    }
 }
 
 module.exports = { generatePartnerLogosHTML, getPartnerLink, PARTNER_URL_MAP };

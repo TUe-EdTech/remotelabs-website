@@ -1,9 +1,9 @@
 #!/usr/bin/env node
 
 /**
- * Link and asset-integrity checks for a built site directory.
+ * Link and asset-integrity checks for a site directory.
  *
- * Verifies that every local reference found in the built HTML pages
+ * Verifies that every local reference found in the HTML pages
  * (href, src, srcset/imagesrcset, poster, data-src), in manifest.json
  * (icon paths) and in sitemap.xml (<loc> URLs) resolves to a real file
  * on disk, and that every in-page fragment link (#anchor, including SVG
@@ -11,14 +11,14 @@
  *
  * Absolute/remote URLs (http, https, mailto, tel, data:) are skipped:
  * this only guards against broken local references, which is what a
- * static build can break silently.
+ * static site edit can break silently.
  *
  * Usage:
  *   node scripts/check-links.js [siteDir]
  *
- * siteDir defaults to "deploy". CI runs this against the freshly built
- * deploy/ output before it is committed; it can also be run manually
- * against experimental_deploy/ to check an experimental preview.
+ * siteDir defaults to "site" (the folder that gets uploaded). CI runs this
+ * against site/ on every push; it can also be run manually against
+ * experimental_deploy/ to check an experimental preview.
  */
 
 'use strict';
@@ -26,7 +26,7 @@
 const fs = require('fs');
 const path = require('path');
 
-const SITE_DIR = path.resolve(process.argv[2] || 'deploy');
+const SITE_DIR = path.resolve(process.argv[2] || 'site');
 
 let failures = 0;
 let checkedRefs = 0;

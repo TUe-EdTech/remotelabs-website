@@ -46,7 +46,7 @@ experimental_deploy/
 # Lighthouse CI local artifacts
 .lighthouseci/
 
-# Experimental assets: shared fonts/images/videos are copied from production_source/
+# Experimental assets: shared fonts/images/videos are copied from site/
 # at build time (see scripts/build-experimental.js); only fontawesome is tracked.
 experimental/assets/fonts/
 experimental/assets/images/

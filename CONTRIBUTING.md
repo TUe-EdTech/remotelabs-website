@@ -14,29 +14,27 @@ and `AGENTS.md` (workflow rules) first.
 4. **Open a pull request** against `main` with a clear description. CI must
    pass (tests, link check, Lighthouse budgets, secret scan).
 
-## Build, test and deploy locally
+## Test and deploy locally
 
 ```bash
-cd production_source
-npm install          # once
-npm run build:full   # canonical build: syncs VERSION, minifies, fills ../deploy/
-npm test             # source + deploy/ + VERSION consistency tests
-node ../scripts/check-links.js ../deploy   # link/asset integrity
+npm install          # once (test tooling, at the repo root)
+npm test             # consistency tests (CSP, VERSION sync, SRI, stylesheet guards)
+node scripts/check-links.js site   # link/asset integrity
 ```
 
-Release ritual (required whenever `production_source/` changes):
+Release ritual (required whenever `site/` changes):
 
 1. Bump `VERSION` at the repo root — `node scripts/bump-version.js` bumps
-   PATCH and builds in one step.
-2. Commit **source and `deploy/` together**; CI rebuilds and auto-commits
-   `deploy/` on `main` after merge.
+   PATCH and syncs the version into `site/` in place, in one step.
+2. Commit **`VERSION` and `site/` together**, then upload `site/` to the web
+   server and run `node scripts/verify-live.js`.
 
 ## Style
 
-- `production_source/` uses Prettier (`.prettierrc`) and ESLint
-  (`.eslintrc.json`); match the existing style of the file you edit.
+- Match the existing style of the file you edit (`site/` uses 2-space
+  indentation, lowercase-with-hyphens file names).
 - Keep diffs minimal; don't reformat unrelated code.
-- Update the docs (`README.md`, `AGENTS.md`, `production_source/AGENTS.md`,
+- Update the docs (`README.md`, `AGENTS.md`, `DEVELOPMENT.md`,
   `TODO.md`) in the same commit when a change affects them.
 
 ## Commit messages

@@ -1,0 +1,27 @@
+{
+  "name": "remotelabs-website",
+  "version": "1.0.0",
+  "private": true,
+  "description": "A clean, professional one-page website for Remote Labs - 24/7 Access to Physical Lab Experiments at Eindhoven University of Technology.",
+  "scripts": {
+    "test": "node test.js",
+    "test:render": "node check-render.js"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/TUe-EdTech/remotelabs-website.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "MIT",
+  "type": "commonjs",
+  "bugs": {
+    "url": "https://github.com/TUe-EdTech/remotelabs-website/issues"
+  },
+  "homepage": "https://github.com/TUe-EdTech/remotelabs-website#readme",
+  "devDependencies": {
+    "@lhci/cli": "^0.16.1",
+    "chrome-launcher": "^1.2.3",
+    "chrome-remote-interface": "^0.34.0"
+  }
+}

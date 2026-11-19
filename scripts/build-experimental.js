@@ -1,17 +1,15 @@
 #!/usr/bin/env node
 // Build the experimental/ sandbox into experimental_deploy/ (gitignored), so
-// a redesign can be previewed as a built site before syncing it into
-// production_source/ (see scripts/sync-experimental.js).
+// a redesign can be previewed as a full site before syncing it into site/
+// (see scripts/sync-experimental.js).
 //
-// Differences from the canonical production build (production_source/build.js):
-//   - inputs come from experimental/ instead of production_source/
+// Differences from the production site:
+//   - inputs come from experimental/ instead of site/
 //   - asset URLs get the literal ?v=exp query (no VERSION sync)
-//   - shared assets (fonts, images, videos) are taken from production_source/
+//   - shared assets (fonts, images, videos) and icons are taken from site/
 //     and merged with experimental/'s own extras (fontawesome)
-//
-// Like build.js, minification uses the clean-css / uglify-js library APIs
-// (resolved from production_source/node_modules) and a minification failure
-// is fatal - a preview build must never silently ship unminified assets.
+//   - no minification: the preview serves the same unminified files the
+//     production site serves, so what you preview is what ships
 //
 // Usage: node scripts/build-experimental.js
 
@@ -19,16 +17,12 @@
 
 const fs = require('fs');
 const path = require('path');
-const { createRequire } = require('module');
 const { generatePartnerLogosHTML } = require('./partner-logos.js');
 
 const REPO_ROOT = path.join(__dirname, '..');
 const EXPERIMENTAL_DIR = path.join(REPO_ROOT, 'experimental');
 const EXPERIMENTAL_DEPLOY_DIR = path.join(REPO_ROOT, 'experimental_deploy');
-const PRODUCTION_DIR = path.join(REPO_ROOT, 'production_source');
-
-// Minifier libraries live in production_source/node_modules.
-const prodRequire = createRequire(path.join(PRODUCTION_DIR, 'package.json'));
+const SITE_DIR = path.join(REPO_ROOT, 'site');
 
 // Files copied verbatim from experimental/ to experimental_deploy/.
 const FILES_TO_COPY = [
@@ -88,43 +82,24 @@ function copyDirectory(srcDir, destDir) {
   }
 }
 
-// Minify with the library API; throws on failure (fatal by design).
-function minifyCss() {
-  const CleanCSS = prodRequire('clean-css');
-  const source = fs.readFileSync(path.join(EXPERIMENTAL_DIR, 'styles.css'), 'utf8');
-  const result = new CleanCSS().minify(source);
-  if (result.errors && result.errors.length > 0) {
-    throw new Error(result.errors.join('; '));
-  }
-  fs.writeFileSync(path.join(EXPERIMENTAL_DEPLOY_DIR, 'styles.min.css'), result.styles);
-  log('styles.css -> experimental_deploy/styles.min.css', 'success');
-}
-
-function minifyJs() {
-  const UglifyJS = prodRequire('uglify-js');
-  const source = fs.readFileSync(path.join(EXPERIMENTAL_DIR, 'script.js'), 'utf8');
-  const result = UglifyJS.minify(source, { compress: true, mangle: true });
-  if (result.error) {
-    throw new Error(result.error.message);
-  }
-  fs.writeFileSync(path.join(EXPERIMENTAL_DEPLOY_DIR, 'script.min.js'), result.code);
-  log('script.js -> experimental_deploy/script.min.js', 'success');
-}
-
-// Point the built index.html at the minified assets with ?v=exp.
+// Point the built index.html at the unminified assets with ?v=exp (the
+// experimental sources may reference styles.min.css/script.min.js from the
+// old build era; normalize everything to the plain files + ?v=exp).
 function updateHtmlReferences() {
   const htmlPath = path.join(EXPERIMENTAL_DEPLOY_DIR, 'index.html');
   let html = fs.readFileSync(htmlPath, 'utf8');
-  html = html.replace(/styles\.css/g, `styles.min.css?v=${EXP_VERSION_QUERY}`);
-  html = html.replace(/script\.js/g, `script.min.js?v=${EXP_VERSION_QUERY}`);
+  html = html.replace(/styles\.min\.css(\?v=[^"']*)?/g, `styles.css?v=${EXP_VERSION_QUERY}`);
+  html = html.replace(/styles\.css(\?v=[^"']*)?/g, `styles.css?v=${EXP_VERSION_QUERY}`);
+  html = html.replace(/script\.min\.js(\?v=[^"']*)?/g, `script.js?v=${EXP_VERSION_QUERY}`);
+  html = html.replace(/script\.js(\?v=[^"']*)?/g, `script.js?v=${EXP_VERSION_QUERY}`);
   fs.writeFileSync(htmlPath, html);
-  log('Updated HTML references to minified files', 'success');
+  log('Updated HTML references to styles.css/script.js?v=exp', 'success');
 }
 
-// Inject partner-logo markup into the built page (logos live in
-// production_source/assets, versioned with the same ?v=exp query).
+// Inject partner-logo markup into the built page (logos live in site/assets,
+// versioned with the same ?v=exp query).
 function generatePartnerLogos() {
-  const logosDir = path.join(PRODUCTION_DIR, 'assets', 'images', 'logos', 'partner-logos');
+  const logosDir = path.join(SITE_DIR, 'assets', 'images', 'logos', 'partner-logos');
   const htmlPath = path.join(EXPERIMENTAL_DEPLOY_DIR, 'index.html');
   generatePartnerLogosHTML(logosDir, htmlPath, log, EXP_VERSION_QUERY);
 }
@@ -154,17 +129,17 @@ function main() {
     }
   }
 
-  // Shared assets live only in production_source/; experimental/ keeps just
-  // its extra fontawesome folder. Copy production assets first, then overlay.
-  copyDirectory(path.join(PRODUCTION_DIR, 'assets'), path.join(EXPERIMENTAL_DEPLOY_DIR, 'assets'));
+  // Shared assets live only in site/; experimental/ keeps just its extra
+  // fontawesome folder. Copy site assets first, then overlay.
+  copyDirectory(path.join(SITE_DIR, 'assets'), path.join(EXPERIMENTAL_DEPLOY_DIR, 'assets'));
   const fontawesomeSrc = path.join(EXPERIMENTAL_DIR, 'assets', 'fontawesome');
   if (fs.existsSync(fontawesomeSrc)) {
     copyDirectory(fontawesomeSrc, path.join(EXPERIMENTAL_DEPLOY_DIR, 'assets', 'fontawesome'));
   }
 
-  // Icons live in production_source/.
+  // Icons live in site/.
   for (const icon of ICON_FILES) {
-    const src = path.join(PRODUCTION_DIR, icon);
+    const src = path.join(SITE_DIR, icon);
     if (fs.existsSync(src)) {
       copyFile(src, path.join(EXPERIMENTAL_DEPLOY_DIR, icon));
     }
@@ -177,8 +152,6 @@ function main() {
   }
 
   generatePartnerLogos();
-  minifyCss();
-  minifyJs();
   updateHtmlReferences();
 
   log('Build complete!', 'success');

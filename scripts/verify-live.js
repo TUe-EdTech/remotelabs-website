@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 
 /**
- * Post-upload verification: every file in the built site directory must be
+ * Post-upload verification: every file in the site/ directory must be
  * served by the live web server with identical content (sha256) as on disk.
  *
  * Why this exists: the v2.1.33 upload wrote 0-byte styles.min.css and
@@ -16,7 +16,7 @@
  * Usage:
  *   node scripts/verify-live.js [baseUrl] [siteDir]
  *
- * Defaults: baseUrl = https://remote-labs.eu, siteDir = deploy.
+ * Defaults: baseUrl = https://remote-labs.eu, siteDir = site.
  * Run from the repo root. Exits non-zero on any non-200 or content mismatch.
  */
 
@@ -29,7 +29,7 @@ const https = require('https');
 const crypto = require('crypto');
 
 const BASE_URL = (process.argv[2] || 'https://remote-labs.eu').replace(/\/+$/, '');
-const SITE_DIR = path.resolve(process.argv[3] || 'deploy');
+const SITE_DIR = path.resolve(process.argv[3] || 'site');
 
 let failures = 0;
 let checkedFiles = 0;
@@ -114,7 +114,7 @@ async function main() {
       failures++;
     } else if (result.hash !== expectedHash) {
       const note = result.bytes === 0 ? ' - served as 0 bytes, the upload truncated this file' : ` - served ${result.bytes} bytes, expected ${expected}`;
-      console.error(`  FAIL ${rel}: served content differs from deploy/${rel} (sha256 mismatch)${note}`);
+      console.error(`  FAIL ${rel}: served content differs from site/${rel} (sha256 mismatch)${note}`);
       failures++;
     } else {
       console.log(`  ok   ${rel} (${expected} bytes, sha256 match)`);
@@ -123,10 +123,10 @@ async function main() {
 
   console.log(`\n${checkedFiles} file(s) checked.`);
   if (failures > 0) {
-    console.error(`\n${failures} mismatch(es) found - re-upload deploy/ and run this script again.`);
+    console.error(`\n${failures} mismatch(es) found - re-upload site/ and run this script again.`);
     process.exit(1);
   }
-  console.log('Every served file matches the build byte-for-byte.\n');
+  console.log('Every served file matches site/ byte-for-byte.\n');
 }
 
 main().catch((e) => {

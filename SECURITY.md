@@ -27,8 +27,8 @@ in the repository. The Remote Labs *platform* at <https://remotelabs.tue.nl>
 is a separate system and out of scope here — please do not report
 platform vulnerabilities against this repo.
 
-The CI workflow holds `contents: write` only to auto-commit rebuilt `deploy/`
-artifacts on `main`; it uses no other secrets.
+The CI workflow runs with `contents: read` only and uses no secrets (the
+separate secret-scan workflow reads the optional `GITLEAKS_LICENSE` key).
 
 ## Supported versions
 

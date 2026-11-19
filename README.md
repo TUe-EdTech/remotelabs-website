@@ -1,6 +1,6 @@
 # Remote Labs Website
 
-[![CI](https://github.com/TUe-EdTech/remotelabs-website/actions/workflows/build-and-deploy.yml/badge.svg)](https://github.com/TUe-EdTech/remotelabs-website/actions)
+[![CI](https://github.com/TUe-EdTech/remotelabs-website/actions/workflows/ci.yml/badge.svg)](https://github.com/TUe-EdTech/remotelabs-website/actions)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![Content: CC BY-SA 4.0](https://img.shields.io/badge/content-CC%20BY--SA%204.0-lightgrey.svg)](CONTENT-LICENSE.md)
 
@@ -13,8 +13,9 @@ experiments.
 
 ## Features
 
-- Pure static site: HTML/CSS/JS, no server-side code, no database, no cookies,
-  no tracking without your consent
+- Pure static site: HTML/CSS/JS, no build step, no server-side code, no
+  database, no cookies, no tracking without your consent — `site/` is edited
+  and uploaded as-is (the server compresses text via `mod_deflate`)
 - Progressive Web App: service worker with network-first HTML, cache-first
   versioned assets, offline support
 - Loading placeholders for lazy media (shimmer behind images, poster panel
@@ -29,24 +30,23 @@ experiments.
 
 ## Quick start
 
-No build step is required to serve the site — `deploy/` is ready to upload:
+No build step is required — `site/` is ready to upload:
 
 ```bash
-# View locally: just open deploy/index.html in a browser
+# View locally: just open site/index.html in a browser
 
-# Deploy your own copy: upload the contents of deploy/ to any static web host
+# Deploy your own copy: upload the contents of site/ to any static web host
 ```
 
 To work on the site itself:
 
 ```bash
 git clone https://github.com/TUe-EdTech/remotelabs-website.git
-cd remotelabs-website/production_source
-npm install            # once
-npm run build:full     # canonical build: syncs VERSION, minifies, fills ../deploy/
-npm test               # source + deploy/ + VERSION consistency tests
-npm run test:render    # headless-Chrome check that deploy/ actually renders styled
-node ../scripts/check-links.js ../deploy   # link/asset integrity
+cd remotelabs-website
+npm install            # once (test tooling only)
+npm test               # consistency tests (CSP, VERSION sync, SRI, stylesheet guards)
+npm run test:render    # headless-Chrome check that site/ actually renders styled
+node scripts/check-links.js site   # link/asset integrity
 ```
 
 ## Repository structure
@@ -55,81 +55,74 @@ node ../scripts/check-links.js ../deploy   # link/asset integrity
 remotelabs-website/
 ├── README.md                     # This file
 ├── AGENTS.md                     # Agent/contributor guide (read before planning work)
+├── DEVELOPMENT.md                # Detailed development guide (caching, testing, deployment)
 ├── TODO.md                       # Open improvement items
 ├── LICENSE                       # MIT license for code
 ├── CONTENT-LICENSE.md            # CC BY-SA 4.0 for website content
 ├── THIRD-PARTY-NOTICES.md        # Fonts, logos, media credits and terms
-├── CONTRIBUTING.md               # How to contribute (issues, PRs, build, tests)
+├── CONTRIBUTING.md               # How to contribute (issues, PRs, tests)
 ├── SECURITY.md                   # Vulnerability reporting policy
 ├── CODE_OF_CONDUCT.md            # Contributor Covenant 2.1
 ├── VERSION                       # Single source of truth for asset/cache versions
 ├── .github/                      # CI + repo config (workflows, CODEOWNERS, Dependabot)
-├── deploy/                       # Built production site - upload this to the web server
+├── site/                         # THE WEBSITE - edit here, upload this to the web server
 │   ├── index.html                # Main page
 │   ├── privacy.html              # Privacy policy
-│   ├── styles.min.css            # Minified styles (versioned ?v= from VERSION)
-│   ├── script.min.js             # Minified JavaScript
+│   ├── styles.css / script.js / consent.js   # Served as-is (?v= versioned from VERSION)
 │   ├── sw.js                     # Service worker (cache name from VERSION)
 │   ├── manifest.json / robots.txt / sitemap.xml / .htaccess / icons
 │   ├── assets/                   # Images, videos, logos, fonts, publications
 │   └── 400-500.shtml             # Custom error pages
-├── production_source/            # Development source of truth (edit here, never in deploy/)
-│   ├── index.html / privacy.html / styles.css / script.js / sw.js / 400-500.shtml (error pages)
-│   ├── build.js                  # Canonical build
-│   ├── test.js                   # Consistency tests (npm test)
-│   ├── check-render.js           # Render smoke test (npm run test:render, headless Chrome)
-│   ├── AGENTS.md                 # Detailed development guide
-│   └── package.json              # Build/test tooling (clean-css, uglify-js, chrome-launcher, chrome-remote-interface)
+├── test.js / check-render.js     # Consistency + render tests (npm test / npm run test:render)
+├── package.json                  # Test tooling (root; node_modules/ is gitignored)
 ├── experimental/                 # Sandbox for trying out redesigns before production
-├── experimental_deploy/          # Experimental build output (gitignored)
-├── scripts/                      # Utility scripts (build-experimental, check-links, verify-live, bump-version, ...)
+├── experimental_deploy/          # Experimental preview output (gitignored)
+├── scripts/                      # Utility scripts (bump-version, sync-version, check-links, verify-live, ...)
 └── lighthouserc.json             # CI Lighthouse budgets
 ```
 
 ## Development workflow
 
-1. Edit files in `production_source/` (never edit `deploy/` directly — it is
-   CI-built).
+1. Edit files in `site/` — there is no build step, so what you edit is what
+   ships. (Server compression via `mod_deflate` in `site/.htaccess` replaces
+   the old minification.)
 2. Bump the root `VERSION` file when assets change and visitors must get fresh
-   copies — `node scripts/bump-version.js` bumps PATCH and builds in one step.
-   The build syncs the version into `sw.js`, the HTML files and `fonts.css`;
-   never hand-edit `?v=` strings or `CACHE_NAME`.
-3. Rebuild: `cd production_source && npm run build:full`
-4. Verify: `npm test` and `node scripts/check-links.js deploy`
-5. Commit **source and `deploy/` together**. CI rebuilds, re-runs all gates and
-   auto-commits the `deploy/` output on `main`.
-6. Upload `deploy/` to the web server, then run `node scripts/verify-live.js`
+   copies — `node scripts/bump-version.js` bumps PATCH and syncs in one step.
+   The sync rewrites the version into `site/sw.js`, the HTML files and
+   `fonts.css`, in place; never hand-edit `?v=` strings or `CACHE_NAME`.
+3. Verify from the repo root: `npm test` and `node scripts/check-links.js site`
+4. Commit **`VERSION` and `site/` together**.
+5. Upload `site/` to the web server, then run `node scripts/verify-live.js`
    from the repo root: it re-downloads every file from the live server and
    fails on any non-200 or byte-count mismatch. A truncated upload once
    shipped 0-byte `styles.min.css`/`script.min.js` (v2.1.33) — an unstyled
    site — while all local checks stayed green, so never skip this step.
 
-`npm test` fails if `VERSION`, the sources or `deploy/` disagree, so version
-drift cannot ship. The versioning model (service-worker cache name + immutable
-`?v=` asset URLs) is what makes deployments cache-safe; the details and the
-caching troubleshooting guide live in `production_source/AGENTS.md`.
+`npm test` fails if `VERSION` and `site/` disagree, so version drift cannot
+ship. The versioning model (service-worker cache name + immutable `?v=` asset
+URLs) is what makes deployments cache-safe; the details and the caching
+troubleshooting guide live in `DEVELOPMENT.md`.
 
 To try out a redesign, edit `experimental/` and preview with
 `node scripts/build-experimental.js` (output in `experimental_deploy/`), then
-sync approved changes into `production_source/` with
-`node scripts/sync-experimental.js`.
+sync approved changes into `site/` with `node scripts/sync-experimental.js`.
 
 ### CI gates (every push/PR to `main`)
 
 1. `npm test` — syntax, CSP (no inline scripts), version consistency
-2. `npm run test:render` — headless Chrome loads the built pages and asserts the
-   render-blocking CSS applies at first paint (catches e.g. the stylesheet link
-   being swallowed by an HTML comment, which shipped an unstyled page in v2.1.20
-   despite passing all static checks)
-3. `scripts/check-links.js deploy` — every local link/asset/anchor resolves
-4. Lighthouse budgets (`lighthouserc.json`) — accessibility / best-practices /
-   SEO >= 0.9, performance >= 0.7
-4. gitleaks secret scan (`.github/workflows/secrets-scan.yml`, plus a weekly
+2. `npm run test:render` — headless Chrome loads the pages from `site/` and
+   asserts the render-blocking CSS applies at first paint (catches e.g. the
+   stylesheet link being swallowed by an HTML comment, which shipped an
+   unstyled page in v2.1.20 despite passing all static checks)
+3. `scripts/check-links.js site` — every local link/asset/anchor resolves
+4. Lighthouse budgets (`lighthouserc.json`, served from `site/`) —
+   accessibility / best-practices / SEO >= 0.9, performance >= 0.7
+5. gitleaks secret scan (`.github/workflows/secrets-scan.yml`, plus a weekly
    full-history scan)
 
 ## Security
 
-Security headers (CSP via `<meta>`, the rest via `deploy/.htaccess`), SRI on
+Security headers (CSP via `<meta>`, the rest via `site/.htaccess`), SRI on
 the consent-gated analytics script, and a strict no-inline-script policy are
 enforced by `npm test` and CI. To report a vulnerability, see [SECURITY.md](SECURITY.md) —
 please do not open public issues for security reports.
