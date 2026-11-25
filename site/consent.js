@@ -90,6 +90,13 @@
   // inline script is covered by its hash in script-src.
   function loadAnalytics() {
     analyticsLoaded = true;
+    // Consent-gated status badge: assign the deferred shields.io URL only now,
+    // so no third-party request (shields.io sees the visitor IP) happens before
+    // consent.
+    var badge = document.querySelector('.status-badge[data-src]');
+    if (badge && !badge.getAttribute('src')) {
+      badge.setAttribute('src', badge.getAttribute('data-src'));
+    }
     var pre = document.createElement('link');
     pre.rel = 'preconnect';
     pre.href = UMAMI_HOST_URL;

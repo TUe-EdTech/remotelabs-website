@@ -27,6 +27,17 @@ const PARTNER_URL_MAP = {
 
 const SUPPORTED_EXTENSIONS = ['.png', '.jpg', '.jpeg', '.svg', '.gif', '.webp'];
 
+// Escape a value for use inside a double-quoted HTML attribute. Logo filenames
+// come from the repo and are interpolated into markup below - never inject
+// them raw.
+function escapeHtml(value) {
+    return String(value)
+        .replace(/&/g, '&amp;')
+        .replace(/"/g, '&quot;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;');
+}
+
 /**
  * Look up a partner URL for a logo filename.
  * Prefers an exact filename match; falls back to a guarded substring
@@ -101,8 +112,8 @@ function generatePartnerLogosHTML(logosDir, htmlPath, log, version) {
 
     const logoHTML = logoFiles.map(file => {
         const filename = path.parse(file).name;
-        const src = `assets/images/logos/partner-logos/${file}${vQuery}`;
-        const alt = filename.split('-').map(word => word.charAt(0).toUpperCase() + word.slice(1)).join(' ');
+        const src = `assets/images/logos/partner-logos/${escapeHtml(file)}${vQuery}`;
+        const alt = escapeHtml(filename.split('-').map(word => word.charAt(0).toUpperCase() + word.slice(1)).join(' '));
         const href = getPartnerLink(filename);
 
         return `                                <a href="${href}" target="_blank" rel="noopener noreferrer" aria-label="Visit ${alt}">

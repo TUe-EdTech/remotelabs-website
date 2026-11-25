@@ -19,17 +19,17 @@
 
     <!-- Preload the minified CSS; the stylesheet link below is
          render-blocking (same reasoning as index.html) -->
-    <link rel="preload" href="styles.css?v=2.2.1" as="style">
-    <link rel="preload" href="assets/fonts/fonts.css?v=2.2.1" as="style">
-    <link rel="preload" href="assets/fonts/lato-400-latin.woff2?v=2.2.1" as="font" type="font/woff2" crossorigin>
-    <link rel="preload" href="assets/fonts/poppins-700-latin.woff2?v=2.2.1" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="styles.css?v=2.2.2" as="style">
+    <link rel="preload" href="assets/fonts/fonts.css?v=2.2.2" as="style">
+    <link rel="preload" href="assets/fonts/lato-400-latin.woff2?v=2.2.2" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="assets/fonts/poppins-700-latin.woff2?v=2.2.2" as="font" type="font/woff2" crossorigin>
     <!-- Main stylesheet is render-blocking on purpose: it is small
          (styles.css, preloaded above) and the old async media="print"
          swap caused layout shifts when it landed after first paint. -->
-    <link rel="stylesheet" href="styles.css?v=2.2.1" id="main-stylesheet">
+    <link rel="stylesheet" href="styles.css?v=2.2.2" id="main-stylesheet">
 
     <!-- Self-hosted fonts (no external CDN dependency) -->
-    <link rel="stylesheet" href="assets/fonts/fonts.css?v=2.2.1">
+    <link rel="stylesheet" href="assets/fonts/fonts.css?v=2.2.2">
 
     <style>
         /* Clean standalone page: no site header/footer, only a back button
@@ -158,7 +158,9 @@
                         processing (CDN routing, security and server logging) that Umami may perform
                         outside that region.</li>
                     <li><strong>Status badge (shields.io, US):</strong> the system-status badge in the
-                        footer is an image loaded from img.shields.io. When it loads, your IP address
+                        footer is an image from img.shields.io that is only loaded after you accept
+                        analytics in the consent banner (before that, no request is made). When it
+                        loads, your IP address
                         is sent to shields.io (hosted in the US via fly.io and Cloudflare), which then
                         fetches the current status from our status page on its own server. Shields.io
                         states that it sets no cookies and stores no visit logs
@@ -241,7 +243,7 @@
     </main>
 
     <!-- Load minified JavaScript -->
-    <script src="script.js?v=2.2.1" defer></script>
+    <script src="script.js?v=2.2.2" defer></script>
 
 </body>
 </html>

@@ -7,6 +7,9 @@
 # same headers in that server's configuration.
 # ---------------------------------------------------------------------------
 
+# Hardening: never list directory contents (asset folders have no index file).
+Options -Indexes
+
 <IfModule mod_headers.c>
     # Clickjacking protection
     Header always set X-Frame-Options "SAMEORIGIN"
