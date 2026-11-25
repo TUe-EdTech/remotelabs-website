@@ -2,7 +2,7 @@
 
 Unless stated otherwise in `THIRD-PARTY-NOTICES.md`, the **content** of this
 website — the text, images, videos and other media under `site/assets/`
-and `experimental/assets/` — is licensed under
+— is licensed under
 the **Creative Commons Attribution-ShareAlike 4.0 International License
 (CC BY-SA 4.0)**:
 

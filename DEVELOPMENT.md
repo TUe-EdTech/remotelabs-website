@@ -100,9 +100,7 @@ remotelabs-website/
 │   └── icon-*.svg                 # PWA icons
 ├── test.js / check-render.js      # Consistency + render tests (npm test / npm run test:render)
 ├── package.json                   # Node.js tooling (repo root; node_modules/ is gitignored)
-├── scripts/                       # bump-version, sync-version, check-links, verify-live, experimental tools
-├── experimental/                  # Sandbox for redesigns (preview via scripts/build-experimental.js)
-└── experimental_deploy/           # Experimental preview output (gitignored)
+└── scripts/                       # bump-version, sync-version, check-links, verify-live, update-backup, partner-logos
 ```
 
 ### Color Scheme
@@ -277,6 +275,23 @@ To release (or whenever assets change and clients must get fresh copies):
 `npm test` fails if `VERSION` and the `site/` files disagree, with a message
 telling you to run `node scripts/bump-version.js`.
 
+#### 2b. Rollback: the `backup` tag
+
+Every release keeps a git tag **`backup`** pointing at the release commit
+**two versions behind** the newest release commit (release commits are
+recognised by their `vX.Y.Z:` subject). `scripts/bump-version.js` re-points
+the tag automatically on every bump via `scripts/update-backup.js`; run
+`node scripts/update-backup.js` standalone to repair it manually.
+
+If a deployed release turns out bad:
+
+1. `git checkout backup` (detached HEAD at the known-good release)
+2. Upload that `site/` folder to the server
+3. `node scripts/verify-live.js`, then `git checkout main` and fix forward
+
+Push the tag once (`git push origin backup`) so the backup also survives a
+lost clone.
+
 #### 3. Why there is no build/minification step
 
 The site used to be built from `production_source/` into `deploy/` (minified
@@ -333,7 +348,7 @@ The GitHub Actions workflow (`.github/workflows/ci.yml`) runs these gates agains
    145 s loop (60 s -> 4.1 MB, 30 s -> 2.5 MB) was declined to keep the full
    footage. The performance budget therefore stays at 0.7.
 
-`scripts/check-links.js` can also be run locally, e.g. `node scripts/check-links.js experimental_deploy` to validate an experimental preview build.
+`scripts/check-links.js` takes the site directory as an optional argument (defaults to `site`).
 
 ### Testing Checklist (Before Deployment)
 - [ ] Chrome (latest)
@@ -444,7 +459,7 @@ The GitHub Actions workflow (`.github/workflows/ci.yml`) runs these gates agains
 ### Version Control
 - Commit messages: Descriptive and concise
 - Branching: Use feature branches for new development
-- Tags: Version tags for major releases
+- Tags: the `backup` tag always points at the release two versions behind (auto-maintained by `bump-version.js` via `update-backup.js`); use it to roll back a bad deploy. Optional version tags for major releases
 - Issues: Track bugs and feature requests
 
 ### Before Each Deployment
@@ -563,8 +578,11 @@ npm install
 # sync never bumps the version itself
 node scripts/sync-version.js
 
-# Bump PATCH version and sync site/ in one step
+# Bump PATCH version and sync site/ in one step (also re-points the `backup` tag)
 node scripts/bump-version.js
+
+# Re-point the `backup` tag (release two versions behind) without bumping
+node scripts/update-backup.js
 
 # === DEPLOYMENT ===
 

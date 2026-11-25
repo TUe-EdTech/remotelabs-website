@@ -27,14 +27,7 @@ Lighthouse performance budget stays at 0.7. See DEVELOPMENT.md.
 
 ## Design follow-ups 2026-11 (after the v2.1.37 pass) - PROPOSED, awaiting approval
 
-3. **Sync the hero concept from experimental/ to production** - viewfinder
-   frame around the hero rig video (corner ticks + mono caption), header
-   readout strip with the pulsing live dot + status link, mono `24/7` in
-   the H1. Prototype is built and green in `experimental_deploy/`
-   (check-links 41/41); sync = copy the markup + CSS into
-   `site/`, then `sync-experimental.js --dry-run` to review.
-
-4. **Focus ring on dark surfaces** - `--accent` #BE0000 on the black CTA
+3. **Focus ring on dark surfaces** - `--accent` #BE0000 on the black CTA
    band is ~3.2:1 (passes 3:1, but marginal) and weak on video controls.
    Use a white focus outline inside `.cta-section` and on
    `.video-control-btn`; keep scarlet on light surfaces.

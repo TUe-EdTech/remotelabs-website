@@ -17,8 +17,7 @@
  *   node scripts/check-links.js [siteDir]
  *
  * siteDir defaults to "site" (the folder that gets uploaded). CI runs this
- * against site/ on every push; it can also be run manually against
- * experimental_deploy/ to check an experimental preview.
+ * against site/ on every push.
  */
 
 'use strict';

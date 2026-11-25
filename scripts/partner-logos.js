@@ -6,8 +6,8 @@
  * Reads image files from a partner-logos directory, generates <a>/<img>
  * markup for each, and injects it into the #partnerLogos div in the given
  * HTML file, in place - the generated markup is committed source, there is
- * no build step. Used standalone (node scripts/partner-logos.js regenerates
- * site/index.html) and by scripts/build-experimental.js for preview builds.
+ * no build step. Run standalone: node scripts/partner-logos.js regenerates
+ * site/index.html.
  */
 
 'use strict';

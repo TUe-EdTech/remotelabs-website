@@ -75,9 +75,7 @@ remotelabs-website/
 │   └── 400-500.shtml             # Custom error pages
 ├── test.js / check-render.js     # Consistency + render tests (npm test / npm run test:render)
 ├── package.json                  # Test tooling (root; node_modules/ is gitignored)
-├── experimental/                 # Sandbox for trying out redesigns before production
-├── experimental_deploy/          # Experimental preview output (gitignored)
-├── scripts/                      # Utility scripts (bump-version, sync-version, check-links, verify-live, ...)
+├── scripts/                      # Utility scripts (bump-version, sync-version, check-links, verify-live, update-backup, ...)
 └── lighthouserc.json             # CI Lighthouse budgets
 ```
 
@@ -103,9 +101,21 @@ ship. The versioning model (service-worker cache name + immutable `?v=` asset
 URLs) is what makes deployments cache-safe; the details and the caching
 troubleshooting guide live in `DEVELOPMENT.md`.
 
-To try out a redesign, edit `experimental/` and preview with
-`node scripts/build-experimental.js` (output in `experimental_deploy/`), then
-sync approved changes into `site/` with `node scripts/sync-experimental.js`.
+### Backup / rollback
+
+Every release keeps a `backup` git tag pointing at the release **two versions
+behind** the current one (`node scripts/bump-version.js` re-points it
+automatically via `scripts/update-backup.js`). If a deploy turns out bad:
+
+```bash
+git checkout backup        # known-good release, two versions behind
+# upload that site/ folder to the server
+node scripts/verify-live.js
+git checkout main          # then fix forward on main
+```
+
+Push the tag once (`git push origin backup`) so the backup also survives a
+lost clone.
 
 ### CI gates (every push/PR to `main`)
 

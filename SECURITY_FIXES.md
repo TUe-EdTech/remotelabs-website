@@ -9,6 +9,10 @@ in `consent.js`; items 4-7 were already applied.
 **Site:** remote-labs.eu
 **Repo:** `remotelabs-website`
 
+> **Update:** the `experimental/` sandbox and its build/sync scripts that
+> this handoff refers to have since been removed from the repo. This file is
+> kept unchanged as the historical record of the v2.1.36 audit.
+
 ---
 
 ## TL;DR

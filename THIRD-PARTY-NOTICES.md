@@ -7,7 +7,6 @@ content license unless stated otherwise.
 
 | Asset | Location | Owner / source | License / terms |
 |-------|----------|----------------|-----------------|
-| Font Awesome Free 6 (CSS + webfonts) | `experimental/assets/fontawesome/` | Fonticons, Inc. — <https://fontawesome.com> | Icons: CC BY 4.0; fonts: SIL OFL 1.1; code: MIT — <https://fontawesome.com/license/free> |
 | Lato font (woff2) | `*/assets/fonts/` | Łukasz Dziedzic / tyPoland — <https://www.latofonts.com> | SIL Open Font License 1.1 |
 | Poppins font (woff2) | `*/assets/fonts/` | Indian Type Foundry — <https://fonts.google.com/specimen/Poppins> | SIL Open Font License 1.1 |
 | TU/e logo | `*/assets/images/logos/` | Eindhoven University of Technology | Trademark of TU/e; used with permission |

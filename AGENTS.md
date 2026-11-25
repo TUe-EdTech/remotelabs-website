@@ -44,6 +44,15 @@ Essential context for any change:
   step), commit `VERSION` and `site/` together. The sync
   (`scripts/sync-version.js`) rewrites version strings in place; it never
   bumps. `npm test` (repo root) fails if `site/` drifts from `VERSION`.
+- **Backup/rollback:** every release keeps a `backup` git tag pointing at
+  the release commit two versions behind. `scripts/bump-version.js`
+  re-points it automatically (via `scripts/update-backup.js`, which you can
+  also run standalone). To roll back a bad deploy: `git checkout backup`,
+  upload that `site/`, run `node scripts/verify-live.js`, then return to
+  `main` and fix forward. Push the tag once with `git push origin backup` so
+  the backup also survives a lost clone.
+- There is no experimental/preview workflow anymore - `site/` is the only
+  served tree; edit it directly (there is no build step).
 - CI (`.github/workflows/ci.yml`) runs `npm test`,
   `node scripts/check-links.js site` and Lighthouse budgets
   (`lighthouserc.json`, served from `site/`) on every push/PR to main.

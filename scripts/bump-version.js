@@ -54,6 +54,20 @@ try {
   process.exit(1);
 }
 
+// Keep the rollback point fresh: the `backup` tag always points at the
+// release two versions behind. Best effort - never fails the bump.
+try {
+  const { updateBackupTag } = require('./update-backup.js');
+  const backup = updateBackupTag(ROOT);
+  if (backup.ok) {
+    console.log('✓ backup tag -> ' + backup.backup + ' (' + backup.sha.slice(0, 7) + ') - two versions behind ' + backup.current);
+  } else {
+    console.warn('⚠ backup tag not updated: ' + backup.reason);
+  }
+} catch (error) {
+  console.warn('⚠ backup tag not updated: ' + error.message);
+}
+
 console.log('\n' + '='.repeat(60));
 console.log('Version bumped to ' + bumped + ' and synced into site/.');
 console.log('='.repeat(60));
@@ -62,3 +76,4 @@ console.log('  1. Run `npm test` and `node scripts/check-links.js site` from the
 console.log('  2. Commit VERSION + site/ together');
 console.log('  3. Upload site/ to the server, then run `node scripts/verify-live.js`');
 console.log('     and test in incognito mode to verify cache invalidation');
+console.log('  4. Push the backup tag too if you want it on the remote: git push origin backup');

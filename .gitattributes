@@ -1,7 +1,6 @@
 # Normalize all text files to LF in the repository; git converts on
 # checkout as needed. Prevents phantom modifications caused by mixed
-# CRLF/LF working trees (generated output such as experimental_deploy/ is
-# running under different shells).
+# CRLF/LF working trees (files edited under different shells).
 * text=auto
 
 # Windows batch files require CRLF
