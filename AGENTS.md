@@ -53,6 +53,12 @@ Essential context for any change:
   the backup also survives a lost clone.
 - There is no experimental/preview workflow anymore - `site/` is the only
   served tree; edit it directly (there is no build step).
+- **No analytics, no cookies, no third-party requests** (v2.2.3): Umami, the
+  consent banner, the shields.io status badge and `consent.js` /
+  `umami-tracker.js` are gone and must not come back. `npm test` fails if a
+  page's CSP allows a third-party host or references an external
+  script/img/stylesheet/preconnect. For traffic numbers, use the Apache
+  access logs.
 - CI (`.github/workflows/ci.yml`) runs `npm test`,
   `node scripts/check-links.js site` and Lighthouse budgets
   (`lighthouserc.json`, served from `site/`) on every push/PR to main.

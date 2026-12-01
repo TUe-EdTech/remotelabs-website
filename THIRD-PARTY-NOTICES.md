@@ -14,7 +14,6 @@ content license unless stated otherwise.
 | AMVELC magazine (PDF) | `*/assets/Publications/Magazine_AMVELC_2026_digitaal.pdf` | AMVELC / TU/e | All rights reserved; included with permission. **Not** licensed under CC BY-SA |
 | Experiment photos | `*/assets/images/experiments/` | Remote Labs, TU/e | CC BY-SA 4.0 (see `CONTENT-LICENSE.md`) |
 | Videos | `*/assets/videos/` | Remote Labs, TU/e | CC BY-SA 4.0 (see `CONTENT-LICENSE.md`) |
-| Umami analytics script | loaded from `https://cloud.umami.is/script.js` (not vendored) | Umami — <https://umami.is> | MIT; loaded with SRI integrity check |
 | shields.io badges | `README.md` (dynamic images) | shields.io | MIT |
 
 If you believe an asset is included here in error, please open an issue or

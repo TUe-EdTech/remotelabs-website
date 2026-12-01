@@ -9,6 +9,8 @@
 //     <script> blocks in the HTML pages (CSP keeps script-src without
 //     'unsafe-inline')
 //   - CSP script-src never contains 'unsafe-inline'
+//   - the pages stay fully first-party: CSP allows no third-party hosts and
+//     no external script/img/stylesheet/preconnect is referenced
 //   - the email address is a real mailto: link
 //   - the render-blocking main stylesheet link (and the absence of the old
 //     media="print" async trick) survives HTML comment stripping (guards
@@ -55,37 +57,39 @@ function assertSyntax(file) {
 }
 
 console.log('\nJS syntax checks:');
-const siteJs = ['script.js', 'consent.js', 'sw.js', 'umami-tracker.js'].map((f) => path.join(SITE_DIR, f));
+const siteJs = ['script.js', 'sw.js'].map((f) => path.join(SITE_DIR, f));
 const toolJs = ['test.js', 'check-render.js', ...fs.readdirSync(path.join(ROOT, 'scripts')).filter((f) => f.endsWith('.js')).map((f) => path.join('scripts', f))];
 [...siteJs, ...toolJs].forEach(assertSyntax);
 
 // ---------------------------------------------------------------------------
-// Analytics tracker SRI consistency
+// Third-party request checks
 // ---------------------------------------------------------------------------
 
-// The self-hosted Umami tracker (site/umami-tracker.js, a byte-exact copy of
-// https://cloud.umami.is/script.js) is pinned by sha384 in consent.js
-// (UMAMI_INTEGRITY) - a drifted tracker would fail SRI at runtime and
-// silently disable analytics.
-console.log('\nAnalytics tracker SRI checks:');
-{
-  const crypto = require('crypto');
-  const consentSrc = fs.readFileSync(path.join(SITE_DIR, 'consent.js'), 'utf8');
-  const integrityMatch = consentSrc.match(/UMAMI_INTEGRITY = '(sha384-[^']+)'/);
-  if (!integrityMatch) {
-    fail('site/consent.js', 'UMAMI_INTEGRITY not found');
+// The site is fully first-party: no analytics, no third-party images, fonts or
+// badges. A stray external URL in the served pages would silently leak the
+// visitor's IP address to someone else, so keep script-src/connect-src at
+// 'self' and fail on any remote subresource.
+console.log('\nThird-party request checks:');
+for (const page of PAGES) {
+  const pagePath = path.join(SITE_DIR, page);
+  if (!fs.existsSync(pagePath)) continue;
+  const html = fs.readFileSync(pagePath, 'utf8');
+  const csp = (html.match(/Content-Security-Policy"[^>]*content="([^"]*)"/i) || [])[1] || '';
+  const externalHosts = csp.match(/(?:https?:)?\/\/[^\s;']+/g) || [];
+  if (externalHosts.length) {
+    fail(page, `CSP still allows third-party hosts: ${externalHosts.join(', ')}`);
   } else {
-    const trackerPath = path.join(SITE_DIR, 'umami-tracker.js');
-    if (!fs.existsSync(trackerPath)) {
-      fail('site/umami-tracker.js', 'missing');
-    } else {
-      const hash = 'sha384-' + crypto.createHash('sha384').update(fs.readFileSync(trackerPath)).digest('base64');
-      if (hash === integrityMatch[1]) {
-        ok('site/umami-tracker.js sha384 matches UMAMI_INTEGRITY');
-      } else {
-        fail('site/umami-tracker.js', `sha384 ${hash} != UMAMI_INTEGRITY ${integrityMatch[1]}`);
-      }
-    }
+    ok(`${page} CSP allows no third-party hosts`);
+  }
+  const remoteSrc = [
+    /<(?:script|img)\b[^>]*src="(?:https?:)?\/\/[^"]+"/gi, // external script/img
+    /<link\b[^>]*rel="(?:preconnect|dns-prefetch)"[^>]*>/gi, // connections opened to a third party
+    /<link\b[^>]*rel="stylesheet"[^>]*href="(?:https?:)?\/\/[^"]+"/gi, // external CSS
+  ].map((re) => html.match(re) || []).flat();
+  if (remoteSrc.length) {
+    fail(page, `external subresource(s) found: ${remoteSrc[0].trim()}`);
+  } else {
+    ok(`${page} loads no external subresources`);
   }
 }
 

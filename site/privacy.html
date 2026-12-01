@@ -11,25 +11,25 @@
       (X-Frame-Options, X-Content-Type-Options, Referrer-Policy,
       Strict-Transport-Security, Permissions-Policy) MUST be sent as real
       HTTP response headers - see .htaccess (uploaded with the site).
-      This page loads no third-party resources at all: analytics on the home
-      page is consent-gated by consent.js and is not needed here.
+      This page loads no third-party resources at all, and neither does the
+      rest of the site (no analytics, no third-party images or fonts).
     -->
     <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; media-src 'self'; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
     <title>Privacy Policy - Remote Labs</title>
 
     <!-- Preload the minified CSS; the stylesheet link below is
          render-blocking (same reasoning as index.html) -->
-    <link rel="preload" href="styles.css?v=2.2.2" as="style">
-    <link rel="preload" href="assets/fonts/fonts.css?v=2.2.2" as="style">
-    <link rel="preload" href="assets/fonts/lato-400-latin.woff2?v=2.2.2" as="font" type="font/woff2" crossorigin>
-    <link rel="preload" href="assets/fonts/poppins-700-latin.woff2?v=2.2.2" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="styles.css?v=2.2.3" as="style">
+    <link rel="preload" href="assets/fonts/fonts.css?v=2.2.3" as="style">
+    <link rel="preload" href="assets/fonts/lato-400-latin.woff2?v=2.2.3" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="assets/fonts/poppins-700-latin.woff2?v=2.2.3" as="font" type="font/woff2" crossorigin>
     <!-- Main stylesheet is render-blocking on purpose: it is small
          (styles.css, preloaded above) and the old async media="print"
          swap caused layout shifts when it landed after first paint. -->
-    <link rel="stylesheet" href="styles.css?v=2.2.2" id="main-stylesheet">
+    <link rel="stylesheet" href="styles.css?v=2.2.3" id="main-stylesheet">
 
     <!-- Self-hosted fonts (no external CDN dependency) -->
-    <link rel="stylesheet" href="assets/fonts/fonts.css?v=2.2.2">
+    <link rel="stylesheet" href="assets/fonts/fonts.css?v=2.2.3">
 
     <style>
         /* Clean standalone page: no site header/footer, only a back button
@@ -92,7 +92,7 @@
     <main id="main-content" role="main" tabindex="-1">
         <section class="privacy-container section">
             <h1>Privacy Policy</h1>
-            <p class="last-updated">Last updated: November 2026</p>
+            <p class="last-updated">Last updated: December 2026</p>
 
             <div class="privacy-section">
                 <h3>1. Who We Are (Data Controller)</h3>
@@ -111,14 +111,9 @@
                 <p><strong>Information you provide:</strong> when you contact us by email, we receive the
                 information you choose to share - typically your name, email address, institution or
                 organization, and the content of your message.</p>
-                <p><strong>Analytics (only with your consent):</strong> if you accept analytics in the
-                consent banner on the home page, the site loads Umami, a cookieless analytics service.
-                It collects page URL, referrer, browser and operating system, device type, and country
-                (derived from your IP address, which is not stored). The Umami tracker does not use
-                cookies, no personally identifiable information is collected, and users are not tracked
-                across websites. The tracker script itself is served from remote-labs.eu (self-hosted),
-                so ad blockers do not block it; only the analytics data is sent to Umami's EU cloud,
-                and only after you accept.</p>
+                <p><strong>Website visits:</strong> we collect no data about your visit. The site
+                has no analytics, no tracking scripts and no cookies; your browser talks only to
+                remote-labs.eu, and nothing about your visit is recorded.</p>
             </div>
 
             <div class="privacy-section">
@@ -127,9 +122,6 @@
                     <li>Responding to your inquiries and providing information about our services:
                         necessary to take steps at your request prior to a contract, or our legitimate
                         interest in answering questions (GDPR Art. 6(1)(b) and (f)).</li>
-                    <li>Analytics to understand and improve how the website is used: your explicit
-                        consent (GDPR Art. 6(1)(a)), given via the consent banner and withdrawable at
-                        any time (see section 8).</li>
                 </ul>
                 <p>We do not use your information for marketing purposes, and we do not sell it or share
                 it with third parties for their own purposes.</p>
@@ -137,36 +129,19 @@
 
             <div class="privacy-section">
                 <h3>4. Cookies and Similar Technologies</h3>
-                <p>This website does not set any cookies and does not use web beacons or similar tracking
-                technologies. The only information stored on your device is your consent choice itself
-                (in localStorage), which is strictly necessary to remember your preference and is exempt
-                from consent under ePrivacy Art. 5(3).</p>
-                <p>If you enable Do Not Track (DNT) in your browser, analytics is never loaded, even if
-                you previously accepted.</p>
+                <p>This website does not set any cookies and does not use web beacons or similar
+                tracking technologies. Nothing is written to your device: there is no analytics, so
+                there is no consent choice or other preference to store. Do Not Track therefore has
+                nothing to suppress - no tracking happens either way.</p>
             </div>
 
             <div class="privacy-section">
                 <h3>5. Third Parties, Processors and International Transfers</h3>
-                <p>This website is a static site: all fonts, images and videos are served from
-                remote-labs.eu itself. The only third-party requests are the consent-gated analytics
-                described above and the shields.io status badge described below.</p>
+                <p>This website is a static site: all fonts, images, videos and scripts are served from
+                remote-labs.eu itself. There are no third-party requests at all - no analytics
+                provider, no external badge or image service - so visiting this site does not share
+                your IP address with anyone but our own web server.</p>
                 <ul>
-                    <li><strong>Umami Cloud</strong> (operated by Umami Software, Estonia) processes
-                        analytics data on our behalf as a processor under a data processing agreement
-                        (DPA), and only after your consent. Analytics data is stored in the EU data
-                        region selected for our account; the DPA covers the limited operational
-                        processing (CDN routing, security and server logging) that Umami may perform
-                        outside that region.</li>
-                    <li><strong>Status badge (shields.io, US):</strong> the system-status badge in the
-                        footer is an image from img.shields.io that is only loaded after you accept
-                        analytics in the consent banner (before that, no request is made). When it
-                        loads, your IP address
-                        is sent to shields.io (hosted in the US via fly.io and Cloudflare), which then
-                        fetches the current status from our status page on its own server. Shields.io
-                        states that it sets no cookies and stores no visit logs
-                        (<a href="https://shields.io/privacy" target="_blank" rel="noopener noreferrer" class="contact-link">shields.io privacy policy</a>).
-                        Clicking the badge opens our own status page (status.remote-labs.eu), which has
-                        its own privacy statement.</li>
                     <li>The <strong>Remote Labs platform</strong> (remotelabs.tue.nl) that this site links
                         to is a separate service with its own privacy statement.</li>
                 </ul>
@@ -177,17 +152,16 @@
             <div class="privacy-section">
                 <h3>6. Retention</h3>
                 <p>Correspondence you send us by email is kept only as long as needed to handle your
-                request and any follow-up, and to comply with legal retention obligations. Raw analytics
-                events are kept only for the retention period of our Umami Cloud plan (plan-based, for
-                example 2 years on the Pro plan - see Umami's Cloud FAQ) and are then deleted.</p>
+                request and any follow-up, and to comply with legal retention obligations. We hold no
+                website-visit data at all, so there is nothing else to retain.</p>
             </div>
 
             <div class="privacy-section">
                 <h3>7. Data Security</h3>
                 <p>We apply appropriate technical and organizational measures, including HTTPS with HSTS
-                for all traffic, a strict Content-Security-Policy, SRI integrity checks on the analytics
-                script, and access limited to what is necessary. No method of transmission or storage is
-                100% secure, but we regularly review and update our measures.</p>
+                for all traffic, a strict Content-Security-Policy, and access limited to what is
+                necessary. No method of transmission or storage is 100% secure, but we regularly review
+                and update our measures.</p>
             </div>
 
             <div class="privacy-section">
@@ -200,9 +174,6 @@
                     <li><strong>Restriction:</strong> request that we restrict processing, under certain conditions.</li>
                     <li><strong>Objection:</strong> object to processing based on legitimate interests.</li>
                     <li><strong>Data portability:</strong> receive your data in a structured, commonly used, machine-readable format.</li>
-                    <li><strong>Withdraw consent:</strong> at any time, without affecting the lawfulness of
-                        processing before withdrawal - use the &ldquo;Privacy settings&rdquo; link in the
-                        footer of the home page to change or revoke your analytics choice.</li>
                     <li><strong>Lodge a complaint:</strong> with the Dutch supervisory authority, the
                         <a href="https://autoriteitpersoonsgegevens.nl/en" target="_blank" rel="noopener noreferrer" class="contact-link">Autoriteit Persoonsgegevens</a>.</li>
                 </ul>
@@ -243,7 +214,7 @@
     </main>
 
     <!-- Load minified JavaScript -->
-    <script src="script.js?v=2.2.2" defer></script>
+    <script src="script.js?v=2.2.3" defer></script>
 
 </body>
 </html>

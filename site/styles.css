@@ -13,8 +13,8 @@
      4. Hero section                           10. Device & motion preferences
      5. Generic sections & headings            11. Partner logos, videos, workflow steps
      6. Back-to-top button                     13. Loading placeholders (lazy media)
-     7. Footer                                 14. Consent banner
-     8. Contact / benefits / CTA               15. How it works: steps with videos (benefits split)
+     7. Footer                                 15. How it works: steps with videos (benefits split)
+     8. Contact / benefits / CTA
      9. Featured experiments
    (plus an unnumbered reusable .fab block; responsive overrides sit
     with their component or at the end of the file)
@@ -37,7 +37,6 @@
   --shadow-sm: 0 1px 3px rgba(0,0,0,.1);
   --shadow-md: 0 4px 6px rgba(0,0,0,.05);
   --shadow-lg: 0 10px 15px rgba(0,0,0,.1);
-  --shadow-banner: 0 -4px 20px rgba(0,0,0,.15);
   --focus-ring: 0 0 0 3px rgba(0,0,0,.25);
   /* Signal scarlet (TU/e logo scarlet), spent only on focus rings and the
      live/status dot - approved exception to the monochrome rule, 2026-11 */
@@ -93,116 +92,11 @@ body {
     margin-bottom: 2rem
   }
 }
-.status-badge-container {
-  text-align: left;
-  /* Reserve the badge's height (shields for-the-badge = 28px) so the lazy
-     image does not shift the footer when it loads. width stays auto so a
-     status change ("up" -> "down") only changes the intrinsic aspect. */
-  min-height: 28px
-}
-.status-badge {
-  display: inline-block;
-  height: 28px;
-  width: auto
-}
-/* Footer list items that are buttons (e.g. Privacy settings) should look
-   exactly like the neighbouring links. */
-.link-button {
-  background: none;
-  border: none;
-  padding: 0;
-  font: inherit;
-  color: var(--gray-300);
-  cursor: pointer;
-  text-decoration: none;
-  transition: color .3s
-}
-.footer-section ul li .link-button:hover {
-  color: var(--white)
-}
 /* How It Works Section Styles - Aligned with site design */
 .section-header {
   text-align: left;
   margin-bottom: 0
 }
-/* ---- 14. Consent banner (GDPR / ePrivacy; built by consent.js) ----
-   position:fixed, so appending the banner to the DOM never shifts the
-   page. ---- */
-.consent-banner {
-  position: fixed;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  z-index: 10001;
-  background: var(--white);
-  border-top: 1px solid var(--gray-200);
-  box-shadow: var(--shadow-banner);
-  padding: 1.25rem 0
-}
-.consent-content {
-  max-width: 1200px;
-  margin: 0 auto;
-  padding: 0 15px;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 1rem
-}
-.consent-text {
-  flex: 1 1 320px
-}
-.consent-text h2 {
-  font-family: var(--font-display);
-  font-weight: 700;
-  font-size: 1.1rem;
-  color: var(--black);
-  margin: 0 0 .25rem
-}
-.consent-text p {
-  margin: 0 0 .35rem;
-  color: var(--gray-600);
-  font-size: .95rem;
-  line-height: 1.5
-}
-.consent-link {
-  color: var(--black);
-  text-decoration: underline;
-  font-size: .9rem
-}
-.consent-actions {
-  display: flex;
-  gap: .75rem;
-  flex-wrap: wrap
-}
-.consent-button {
-  padding: .85rem 1.5rem;
-  border-radius: var(--radius);
-  border: 2px solid var(--black);
-  font-weight: 700;
-  font-size: .95rem;
-  cursor: pointer
-}
-.consent-button.primary {
-  background: var(--black);
-  color: var(--white)
-}
-.consent-button.secondary {
-  background: var(--white);
-  color: var(--black)
-}
-.consent-button:focus-visible {
-  outline: 3px solid var(--accent);
-  outline-offset: 2px
-}
-@media (max-width: 768px) {
-  .consent-actions {
-    width: 100%
-  }
-  .consent-button {
-    flex: 1
-  }
-}
-
 /* ---- Reusable floating action button (.fab) ----
    One component for every floating page button: the back-to-top button on
    the home page (.fab--bottom-right, "Top") and the back button on the

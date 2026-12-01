@@ -11,23 +11,23 @@ it from this file in the same commit that finishes it.
    `http -> https` and `www -> apex` would concentrate SEO signals on
    the canonical host. Server-side change; nothing to do in this repo.
 
-2. **Optional: proxy the Umami collection endpoint (server-side)** - per
-   https://docs.umami.is/docs/bypass-ad-blockers the tracker script is now
-   self-hosted (v2.1.35), but the `/api/send` POST still goes to
-   cloud.umami.is, which aggressive ad blockers may still block. A
-   server-side reverse proxy (e.g. Apache: `/stats.js` ->
-   `cloud.umami.is/script.js`, `/api/send` -> `gateway.umami.is/api/send`,
-   with `data-host-url` pointed at remote-labs.eu) would make collection
-   fully first-party. Server-side change; needs TU/e web server access
-   like item 1.
-
 Note: the 8.9 MB hero video is NOT a TODO - re-encoding/trimming it was
 evaluated and declined (commit `5d785a50`); the original stays and the
 Lighthouse performance budget stays at 0.7. See DEVELOPMENT.md.
 
 ## Design follow-ups 2026-11 (after the v2.1.37 pass) - PROPOSED, awaiting approval
 
-3. **Focus ring on dark surfaces** - `--accent` #BE0000 on the black CTA
+2. **Focus ring on dark surfaces** - `--accent` #BE0000 on the black CTA
    band is ~3.2:1 (passes 3:1, but marginal) and weak on video controls.
    Use a white focus outline inside `.cta-section` and on
    `.video-control-btn`; keep scarlet on light surfaces.
+
+3. **`npm run test:render` fails on privacy.html (pre-existing)** - the
+   check reports `body margin 8px` / `Times New Roman` at first paint for
+   `privacy.html` (the external stylesheet has not applied yet, so the page
+   paints unstyled), while `index.html` passes. Reproduced locally on both
+   v2.2.2 and v2.2.3, so it predates the analytics removal, and CI runs this
+   check (`.github/workflows/ci.yml`), so main is likely red. Decide whether
+   the first-paint detection in `check-render.js` is too eager or
+   `privacy.html` needs the same inline critical CSS that keeps
+   `index.html` styled at first paint.

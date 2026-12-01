@@ -14,18 +14,17 @@ experiments.
 ## Features
 
 - Pure static site: HTML/CSS/JS, no build step, no server-side code, no
-  database, no cookies, no tracking without your consent — `site/` is edited
+  database, no cookies, no analytics, no third-party requests — `site/` is edited
   and uploaded as-is (the server compresses text via `mod_deflate`)
 - Progressive Web App: service worker with network-first HTML, cache-first
   versioned assets, offline support
 - Loading placeholders for lazy media (shimmer behind images, poster panel
   on the workflow video) so below-the-fold content never shows as a blank box
 - Accessibility and performance budgets enforced in CI (Lighthouse)
-- Strict Content-Security-Policy (no inline scripts), SRI-pinned self-hosted
-  analytics tracker (ad-blocker resistant) loaded only after consent, full
-  security header set via `.htaccess`
-- Privacy policy page (GDPR); cookieless Umami analytics is consent-gated
-  (banner in `consent.js`), never loaded before consent, DNT honoured
+- Strict Content-Security-Policy (no inline scripts, no third-party hosts at
+  all), full security header set via `.htaccess`
+- Privacy policy page (GDPR); the site runs no analytics and sets no cookies,
+  and `npm test` fails if any third-party subresource creeps back in
 - Custom error pages, sitemap, robots.txt, web app manifest
 
 ## Quick start
@@ -68,7 +67,7 @@ remotelabs-website/
 ├── site/                         # THE WEBSITE - edit here, upload this to the web server
 │   ├── index.html                # Main page
 │   ├── privacy.html              # Privacy policy
-│   ├── styles.css / script.js / consent.js   # Served as-is (?v= versioned from VERSION)
+│   ├── styles.css / script.js    # Served as-is (?v= versioned from VERSION)
 │   ├── sw.js                     # Service worker (cache name from VERSION)
 │   ├── manifest.json / robots.txt / sitemap.xml / .htaccess / icons
 │   ├── assets/                   # Images, videos, logos, fonts, publications
@@ -132,9 +131,9 @@ lost clone.
 
 ## Security
 
-Security headers (CSP via `<meta>`, the rest via `site/.htaccess`), SRI on
-the consent-gated analytics script, and a strict no-inline-script policy are
-enforced by `npm test` and CI. To report a vulnerability, see [SECURITY.md](SECURITY.md) —
+Security headers (CSP via `<meta>`, the rest via `site/.htaccess`), a strict
+no-inline-script policy and a no-third-party-requests policy are enforced by
+`npm test` and CI. To report a vulnerability, see [SECURITY.md](SECURITY.md) —
 please do not open public issues for security reports.
 
 ## Contributing
