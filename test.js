@@ -254,6 +254,28 @@ console.log('\ncheck-links containment checks:');
     if (escaped.code !== 0 && outside && !leakedOracle) ok(`${ref} reported as outside site/, not probed`);
     else fail('scripts/check-links.js', `escaping ref ${ref} was probed (oracle) instead of rejected`);
   }
+
+  // Same guarantee for manifest icon paths, and a root-relative icon
+  // ("/asset.png", served from the site root) must still resolve.
+  fs.writeFileSync(path.join(site, 'index.html'), '<html><body id="top"><a href="#top">t</a></body></html>');
+  const withManifest = (icons) => {
+    fs.writeFileSync(path.join(site, 'manifest.json'), JSON.stringify({ icons: icons.map((src) => ({ src })) }));
+    const r = runCheckLinks();
+    fs.rmSync(path.join(site, 'manifest.json'));
+    return r;
+  };
+  const rootRelative = withManifest(['/asset.png']);
+  if (rootRelative.code === 0) ok('root-relative manifest icon resolves from the site root');
+  else fail('scripts/check-links.js', 'rejects root-relative manifest icon: ' + rootRelative.out.trim().split('\n').pop());
+
+  const missingIcon = withManifest(['/no-such-icon.png']);
+  if (/missing icon file/.test(missingIcon.out) && missingIcon.code !== 0) ok('missing in-site manifest icon still reported');
+  else fail('scripts/check-links.js', 'stopped reporting genuinely missing manifest icons');
+
+  const escapedIcon = withManifest(['../../../no-such-file-xyz']);
+  if (/resolves outside the site directory/.test(escapedIcon.out) && !/missing icon file/.test(escapedIcon.out)) ok('escaping manifest icon reported as outside site/, not probed');
+  else fail('scripts/check-links.js', 'manifest icon src was probed outside site/ (oracle) instead of rejected');
+
   fs.rmSync(tmp, { recursive: true, force: true });
 }
 

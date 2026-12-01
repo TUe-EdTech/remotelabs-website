@@ -189,7 +189,10 @@ if (fs.existsSync(manifestPath)) {
     for (const icon of manifest.icons || []) {
       if (icon && icon.src && !REMOTE_RE.test(icon.src)) {
         checkedRefs++;
-        const file = path.resolve(SITE_DIR, icon.src.split('?')[0].split('#')[0]);
+        // path.join, not path.resolve: a root-relative "/icon.svg" is served
+        // from the site root (like the sitemap URLs below), not from the
+        // filesystem root as path.resolve would have it.
+        const file = path.join(SITE_DIR, icon.src.split('?')[0].split('#')[0]);
         if (!insideSiteDir(file)) {
           fail(relPage, icon.src, '-> icon path resolves outside the site directory');
         } else if (!fs.existsSync(file)) {
