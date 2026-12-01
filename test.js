@@ -19,7 +19,9 @@
 //     under site/ all carry the same version (catches "bumped VERSION but
 //     forgot to run scripts/sync-version.js")
 //   - scripts/check-links.js never probes paths outside the site directory:
-//     an escaping ../ ref is reported, not turned into an existence oracle
+//     an escaping ../ ref (HTML, manifest icon, sitemap URL) is reported, not
+//     turned into an existence oracle, and its sitemap scan stays linear in
+//     file size (a whitespace-padded unterminated <loc> must not backtrack)
 //
 // Adding a new page? Add it to PAGES below, and to FILES_TO_SYNC in
 // scripts/sync-version.js.
@@ -230,11 +232,13 @@ console.log('\ncheck-links containment checks:');
   const site = path.join(tmp, 'site');
   fs.mkdirSync(site);
   fs.writeFileSync(path.join(site, 'asset.png'), '');
-  const runCheckLinks = () => {
+  const runCheckLinks = (timeout) => {
     try {
-      return { code: 0, out: execSync(`node ${JSON.stringify(path.join(ROOT, 'scripts', 'check-links.js'))} ${JSON.stringify(site)}`, { cwd: ROOT, stdio: 'pipe' }).toString() };
+      const opts = { cwd: ROOT, stdio: 'pipe' };
+      if (timeout) opts.timeout = timeout;
+      return { code: 0, out: execSync(`node ${JSON.stringify(path.join(ROOT, 'scripts', 'check-links.js'))} ${JSON.stringify(site)}`, opts).toString() };
     } catch (e) {
-      return { code: e.status === undefined ? 1 : e.status, out: (e.stdout || '') + (e.stderr || '') };
+      return { code: e.status == null ? 1 : e.status, out: (e.stdout || '') + (e.stderr || '') };
     }
   };
 
@@ -276,6 +280,35 @@ console.log('\ncheck-links containment checks:');
   if (/resolves outside the site directory/.test(escapedIcon.out) && !/missing icon file/.test(escapedIcon.out)) ok('escaping manifest icon reported as outside site/, not probed');
   else fail('scripts/check-links.js', 'manifest icon src was probed outside site/ (oracle) instead of rejected');
 
+  // Same guarantee for sitemap <loc> URLs, plus the pattern must stay linear
+  // (CWE-1333): a <loc> padded with 1 MB of spaces and never closed used to
+  // backtrack quadratically (~50 s at 8 kB). execSync's timeout turns a
+  // regression into a fast failure instead of a hung CI job.
+  const sitemap = path.join(site, 'sitemap.xml');
+  const withSitemap = (body, timeout) => {
+    fs.writeFileSync(sitemap, `<urlset>${body}</urlset>`);
+    const r = runCheckLinks(timeout);
+    fs.rmSync(sitemap);
+    return r;
+  };
+  const okLoc = withSitemap('<url><loc>\n  https://remote-labs.eu/asset.png\n</loc></url>');
+  if (okLoc.code === 0) ok('sitemap <loc> with surrounding whitespace still resolves');
+  else fail('scripts/check-links.js', 'rejects a well-formed sitemap <loc>: ' + okLoc.out.trim().split('\n').pop());
+
+  const missingLoc = withSitemap('<url><loc>https://remote-labs.eu/no-such-page.html</loc></url>');
+  if (/no matching page in build output/.test(missingLoc.out) && missingLoc.code !== 0) ok('missing sitemap target still reported');
+  else fail('scripts/check-links.js', 'stopped reporting sitemap URLs with no matching page');
+
+  const escapedLoc = withSitemap('<url><loc>https://remote-labs.eu/../../../no-such-file-xyz</loc></url>');
+  if (/resolves outside the site directory/.test(escapedLoc.out) && !/no matching page/.test(escapedLoc.out)) ok('escaping sitemap <loc> reported as outside site/, not probed');
+  else fail('scripts/check-links.js', 'sitemap <loc> was probed outside site/ (oracle) instead of rejected');
+
+  const started = Date.now();
+  const redos = withSitemap('<url><loc>' + ' '.repeat(1024 * 1024), 10000);
+  const elapsed = Date.now() - started;
+  if (redos.code === 0 && elapsed < 5000) ok(`1 MB whitespace-padded <loc> handled in ${elapsed} ms (linear)`);
+  else fail('scripts/check-links.js', `whitespace-padded <loc> backtracked (${elapsed} ms) - keep the pattern unambiguous`);
+
   fs.rmSync(tmp, { recursive: true, force: true });
 }
 
@@ -287,8 +320,21 @@ console.log('\ncheck-links containment checks:');
 // shifts whenever the swap landed after first paint). With HTML comments
 // stripped, the page must still carry the blocking link.
 
+// Strip HTML comments. Uses indexOf rather than /<!--[\s\S]*?-->/g: repeated
+// unclosed `<!--` made that pattern rescan to end of file from every opener,
+// so a PR could stall CI with a page of comment openers (CWE-1333). This
+// strips exactly the same spans (shortest complete comment, left to right)
+// and leaves an unclosed `<!--` in place, as the regex did.
 function stripHtmlComments(html) {
-  return html.replace(/<!--[\s\S]*?-->/g, '');
+  let out = '';
+  let i = 0;
+  for (;;) {
+    const start = html.indexOf('<!--', i);
+    const end = start < 0 ? -1 : html.indexOf('-->', start + 4);
+    if (start < 0 || end < 0) return out + html.slice(i);
+    out += html.slice(i, start);
+    i = end + 3;
+  }
 }
 
 console.log('\nRender-blocking stylesheet checks:');

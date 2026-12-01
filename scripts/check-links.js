@@ -212,8 +212,13 @@ if (fs.existsSync(sitemapPath)) {
   const relPage = path.relative('.', sitemapPath).replace(/\\/g, '/');
   const xml = fs.readFileSync(sitemapPath, 'utf8');
   let locs = 0;
-  for (const m of xml.matchAll(/<loc>\s*([^<]+?)\s*<\/loc>/g)) {
-    const loc = m[1];
+  // One unambiguous character class, trimmed in code: `<loc>\s*([^<]+?)\s*`
+  // let the two \s* and the lazy [^<]+? split a whitespace run between them,
+  // so an unterminated <loc> padded with spaces backtracked quadratically
+  // (CWE-1333) - 8 kB of spaces already cost ~50 s, and sitemap.xml is
+  // whatever the branch or pull request under test contains.
+  for (const m of xml.matchAll(/<loc>([^<]*)<\/loc>/g)) {
+    const loc = m[1].trim();
     if (!/^https?:\/\//i.test(loc)) continue; // only absolute URLs expected
     checkedRefs++;
     locs++;
