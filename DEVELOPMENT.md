@@ -348,6 +348,8 @@ The GitHub Actions workflow (`.github/workflows/ci.yml`) runs these gates agains
 
 `scripts/check-links.js` takes the site directory as an optional argument (defaults to `site`).
 
+Reference values come from the files under test (the HTML pages, `manifest.json`, `sitemap.xml`), so on a pull request the PR author controls them. Every reference must therefore resolve *inside* the scanned directory: a `..` (or a symlink) that escapes it is reported as "resolves outside the site directory" and is never probed. Otherwise the `FAIL` lines become a file-existence oracle for arbitrary paths on the machine running the check (the CI runner, CWE-22). The same rule applies to the local static server in `check-render.js`. `npm test` guards both the rejection and the in-site behaviour (see "check-links containment checks").
+
 ### Testing Checklist (Before Deployment)
 - [ ] Chrome (latest)
 - [ ] Firefox (latest)

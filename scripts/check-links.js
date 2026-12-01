@@ -40,6 +40,8 @@ if (!fs.existsSync(SITE_DIR) || !fs.statSync(SITE_DIR).isDirectory()) {
   process.exit(1);
 }
 
+const SITE_REAL = fs.realpathSync(SITE_DIR);
+
 function walk(dir, list) {
   for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
     const full = path.join(dir, entry.name);
@@ -75,6 +77,33 @@ for (const page of pages) {
 
 const REMOTE_RE = /^(?:[a-z][a-z0-9+.-]*:|\/\/)/i;
 
+// Every ref checked below comes from a file inside the scanned tree (the
+// HTML pages, manifest.json, sitemap.xml), so its value is whatever the
+// branch or pull request under test contains. None of them may resolve
+// outside SITE_DIR: otherwise the FAIL lines turn into an existence oracle
+// for arbitrary paths on the machine running the check (CWE-22). Refs that
+// escape are reported, never probed.
+function isWithin(root, file) {
+  const rel = path.relative(root, file);
+  return rel !== '..' && !rel.startsWith('..' + path.sep) && !path.isAbsolute(rel);
+}
+
+function insideSiteDir(file) {
+  if (!isWithin(SITE_DIR, file)) return false;
+  // Follow symlinks as well: a committed `site/x -> /` passes the lexical
+  // check above and would still let existsSync() probe outside the tree.
+  let probe = file;
+  while (!fs.existsSync(probe) && path.dirname(probe) !== probe) {
+    probe = path.dirname(probe);
+  }
+  try {
+    probe = fs.realpathSync(probe);
+  } catch {
+    // Unresolvable; keep the lexical path so the caller reports it missing.
+  }
+  return isWithin(SITE_REAL, probe);
+}
+
 // Resolve a root-relative or page-relative reference to a file inside
 // SITE_DIR. Returns null for remote/unsupported refs.
 function resolveLocal(page, ref) {
@@ -109,6 +138,11 @@ function checkRef(page, ref, kind) {
   checkedRefs++;
 
   const { file, frag } = resolved;
+  if (!insideSiteDir(file)) {
+    fail(page, ref, '-> resolves outside the site directory');
+    return;
+  }
+
   if (!fs.existsSync(file)) {
     fail(page, ref, `-> missing file ${path.relative(SITE_DIR, file)}`);
     return;
@@ -156,7 +190,9 @@ if (fs.existsSync(manifestPath)) {
       if (icon && icon.src && !REMOTE_RE.test(icon.src)) {
         checkedRefs++;
         const file = path.resolve(SITE_DIR, icon.src.split('?')[0].split('#')[0]);
-        if (!fs.existsSync(file)) {
+        if (!insideSiteDir(file)) {
+          fail(relPage, icon.src, '-> icon path resolves outside the site directory');
+        } else if (!fs.existsSync(file)) {
           fail(relPage, icon.src, `-> missing icon file ${icon.src}`);
         }
       }
@@ -180,7 +216,9 @@ if (fs.existsSync(sitemapPath)) {
     locs++;
     const url = loc.replace(/^https?:\/\/[^/]+/i, '') || '/';
     const file = path.join(SITE_DIR, url.endsWith('/') ? url + 'index.html' : url);
-    if (!fs.existsSync(file)) {
+    if (!insideSiteDir(file)) {
+      fail(relPage, loc, `-> URL resolves outside the site directory`);
+    } else if (!fs.existsSync(file)) {
       fail(relPage, loc, `-> no matching page in build output`);
     }
   }

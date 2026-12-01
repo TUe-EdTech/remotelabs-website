@@ -48,7 +48,11 @@ function serve() {
       let urlPath = decodeURIComponent(req.url.split('?')[0]);
       if (urlPath.endsWith('/')) urlPath += 'index.html';
       const file = path.resolve(SITE, '.' + urlPath);
-      if (!file.startsWith(SITE) || !fs.existsSync(file) || !fs.statSync(file).isFile()) {
+      // Stay inside SITE: a prefix test would accept /site-evil/x, and the
+      // pages served here come from the branch/PR under test.
+      const rel = path.relative(SITE, file);
+      const inside = rel !== '..' && !rel.startsWith('..' + path.sep) && !path.isAbsolute(rel);
+      if (!inside || !fs.existsSync(file) || !fs.statSync(file).isFile()) {
         res.writeHead(404);
         res.end('not found');
         return;

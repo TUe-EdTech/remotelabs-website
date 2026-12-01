@@ -18,6 +18,8 @@
 //   - VERSION, site/sw.js and every ?v= asset reference in every text file
 //     under site/ all carry the same version (catches "bumped VERSION but
 //     forgot to run scripts/sync-version.js")
+//   - scripts/check-links.js never probes paths outside the site directory:
+//     an escaping ../ ref is reported, not turned into an existence oracle
 //
 // Adding a new page? Add it to PAGES below, and to FILES_TO_SYNC in
 // scripts/sync-version.js.
@@ -25,6 +27,7 @@
 'use strict';
 
 const fs = require('fs');
+const os = require('os');
 const path = require('path');
 const { execSync } = require('child_process');
 
@@ -214,7 +217,47 @@ if (!versions) {
 }
 
 // ---------------------------------------------------------------------------
-// Render-blocking stylesheet checks
+// check-links containment (CWE-22)
+// ---------------------------------------------------------------------------
+// Ref values come from the branch or PR under test, so a `..` that escapes
+// the site directory must be rejected instead of probed. Otherwise the FAIL
+// lines of scripts/check-links.js become a file-existence oracle for paths
+// outside site/ on the machine running the check (e.g. the CI runner).
+
+console.log('\ncheck-links containment checks:');
+{
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'check-links-'));
+  const site = path.join(tmp, 'site');
+  fs.mkdirSync(site);
+  fs.writeFileSync(path.join(site, 'asset.png'), '');
+  const runCheckLinks = () => {
+    try {
+      return { code: 0, out: execSync(`node ${JSON.stringify(path.join(ROOT, 'scripts', 'check-links.js'))} ${JSON.stringify(site)}`, { cwd: ROOT, stdio: 'pipe' }).toString() };
+    } catch (e) {
+      return { code: e.status === undefined ? 1 : e.status, out: (e.stdout || '') + (e.stderr || '') };
+    }
+  };
+
+  // Legitimate in-site refs still pass.
+  fs.writeFileSync(path.join(site, 'index.html'),
+    '<html><body id="top"><a href="/asset.png">a</a><img src="asset.png"><a href="#top">t</a></body></html>');
+  const clean = runCheckLinks();
+  if (clean.code === 0) ok('in-site refs resolve (exit 0)');
+  else fail('scripts/check-links.js', 'rejects legitimate in-site refs: ' + clean.out.trim().split('\n').pop());
+
+  // An escaping ref is reported as such, with no exists/missing signal.
+  for (const ref of ['/../../../no-such-file-xyz', '../../no-such-file-xyz']) {
+    fs.writeFileSync(path.join(site, 'index.html'), `<html><body><img src="${ref}"></body></html>`);
+    const escaped = runCheckLinks();
+    const outside = /resolves outside the site directory/.test(escaped.out);
+    const leakedOracle = /missing file/.test(escaped.out);
+    if (escaped.code !== 0 && outside && !leakedOracle) ok(`${ref} reported as outside site/, not probed`);
+    else fail('scripts/check-links.js', `escaping ref ${ref} was probed (oracle) instead of rejected`);
+  }
+  fs.rmSync(tmp, { recursive: true, force: true });
+}
+
+
 // ---------------------------------------------------------------------------
 // The pages load styles.css via a plain render-blocking <link>. If that tag
 // ever ends up inside an HTML comment, the page renders unstyled; and the

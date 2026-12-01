@@ -27,7 +27,8 @@ Lighthouse performance budget stays at 0.7. See DEVELOPMENT.md.
    `privacy.html` (the external stylesheet has not applied yet, so the page
    paints unstyled), while `index.html` passes. Reproduced locally on both
    v2.2.2 and v2.2.3, so it predates the analytics removal, and CI runs this
-   check (`.github/workflows/ci.yml`), so main is likely red. Decide whether
-   the first-paint detection in `check-render.js` is too eager or
-   `privacy.html` needs the same inline critical CSS that keeps
-   `index.html` styled at first paint.
+   check (`.github/workflows/ci.yml`), so main is likely red. It is
+   intermittent, not deterministic: the same `site/` tree fails and passes
+   the same check on consecutive runs, so the first-paint detection in
+   `check-render.js` is the likely culprit rather than `privacy.html`
+   missing the inline critical CSS that keeps `index.html` styled.
