@@ -18,7 +18,7 @@ and `AGENTS.md` (workflow rules) first.
 
 ```bash
 npm install          # once (test tooling, at the repo root)
-npm test             # consistency tests (CSP, VERSION sync, SRI, stylesheet guards)
+npm test             # consistency tests (CSP, no third-party requests, VERSION sync, stylesheet guards)
 node scripts/check-links.js site   # link/asset integrity
 ```
 

@@ -43,7 +43,7 @@ To work on the site itself:
 git clone https://github.com/TUe-EdTech/remotelabs-website.git
 cd remotelabs-website
 npm install            # once (test tooling only)
-npm test               # consistency tests (CSP, VERSION sync, SRI, stylesheet guards)
+npm test               # consistency tests (CSP, no third-party requests, VERSION sync, stylesheet guards)
 npm run test:render    # headless-Chrome check that site/ actually renders styled
 node scripts/check-links.js site   # link/asset integrity
 ```

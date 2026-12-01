@@ -60,5 +60,7 @@ Essential context for any change:
   script/img/stylesheet/preconnect. For traffic numbers, use the Apache
   access logs.
 - CI (`.github/workflows/ci.yml`) runs `npm test`,
-  `node scripts/check-links.js site` and Lighthouse budgets
-  (`lighthouserc.json`, served from `site/`) on every push/PR to main.
+  `node scripts/check-links.js site`, `npm run test:render` (headless-Chrome
+  first-paint check) and Lighthouse budgets (`lighthouserc.json`, served
+  from `site/`) on every push/PR to main. Note: `test:render` currently
+  fails on `privacy.html` (see `TODO.md`), which predates v2.2.3.
