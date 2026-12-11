@@ -22,6 +22,8 @@
 //     an escaping ../ ref (HTML, manifest icon, sitemap URL) is reported, not
 //     turned into an existence oracle, and its sitemap scan stays linear in
 //     file size (a whitespace-padded unterminated <loc> must not backtrack)
+//   - check-render.js only serves files it indexed from site/ at startup: a
+//     request path is a lookup key, never a path (no ../ or symlink escape)
 //
 // Adding a new page? Add it to PAGES below, and to FILES_TO_SYNC in
 // scripts/sync-version.js.
@@ -310,6 +312,107 @@ console.log('\ncheck-links containment checks:');
   else fail('scripts/check-links.js', `whitespace-padded <loc> backtracked (${elapsed} ms) - keep the pattern unambiguous`);
 
   fs.rmSync(tmp, { recursive: true, force: true });
+}
+
+// ---------------------------------------------------------------------------
+// check-render.js static server containment (CWE-22)
+// ---------------------------------------------------------------------------
+// The render check serves site/ over HTTP. Its requests come from the pages
+// under test, so the server must never turn a request path into a filesystem
+// path: it serves only the files it indexed at startup.
+
+console.log('\ncheck-render server containment checks:');
+{
+  const { indexSite } = require(path.join(ROOT, 'check-render.js'));
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'check-render-'));
+  const site = path.join(tmp, 'site');
+  const outside = path.join(tmp, 'outside.txt');
+  fs.mkdirSync(path.join(site, 'assets'), { recursive: true });
+  fs.writeFileSync(path.join(site, 'index.html'), '<html></html>');
+  fs.writeFileSync(path.join(site, 'assets', 'styles.css'), '');
+  fs.writeFileSync(outside, 'not for the server');
+
+  const index = indexSite(site);
+  const realSite = fs.realpathSync(site);
+  if (index.get('/index.html') === path.join(realSite, 'index.html') && index.get('/assets/styles.css') === path.join(realSite, 'assets', 'styles.css')) {
+    ok('in-site files indexed under their URL path');
+  } else {
+    fail('check-render.js', 'indexSite() does not map in-site files: ' + [...index.keys()].join(', '));
+  }
+
+  const escapes = [...index.keys()].filter((k) => k.includes('..') || !k.startsWith('/'));
+  if (escapes.length === 0) ok('no escaping or non-absolute key in the index');
+  else fail('check-render.js', 'indexSite() produced unusable keys: ' + escapes.join(', '));
+
+  // A symlink inside the site (file or directory) must not be followed out of
+  // it. Skipped where the platform forbids symlinks for unprivileged users.
+  let linked = false;
+  try {
+    fs.symlinkSync(outside, path.join(site, 'leak.txt'));
+    fs.symlinkSync(tmp, path.join(site, 'leakdir'));
+    linked = true;
+  } catch {
+    // e.g. Windows without developer mode.
+  }
+  if (!linked) {
+    console.log('  skip symlink containment (symlinks unavailable here)');
+  } else {
+    const linkedIndex = indexSite(site);
+    const served = ['/leak.txt', '/leakdir/outside.txt'].filter((k) => linkedIndex.has(k));
+    if (served.length === 0) ok('symlinks are not served, so they cannot escape site/');
+    else fail('check-render.js', 'indexSite() serves through a symlink: ' + served.join(', '));
+  }
+
+  fs.rmSync(tmp, { recursive: true, force: true });
+
+  // Round-trip the real handler (in a child, so the server keeps running while
+  // this process blocks on it): pages and assets are served, and nothing
+  // outside the index - ../ or a directory - is.
+  const probeDir = fs.mkdtempSync(path.join(os.tmpdir(), 'check-render-probe-'));
+  const probeScript = path.join(probeDir, 'probe-render-server.js');
+  fs.writeFileSync(probeScript, `
+    const http = require('http');
+    const { serve } = require(${JSON.stringify(path.join(ROOT, 'check-render.js'))});
+    const get = (port, p) => new Promise((res) => {
+      http.get({ host: '127.0.0.1', port, path: p }, (r) => {
+        r.resume();
+        res(r.statusCode + ' ' + String(r.headers['content-type']));
+      }).on('error', (e) => res('ERR ' + e.code));
+    });
+    (async () => {
+      const server = await serve();
+      const port = server.address().port;
+      const out = {};
+      for (const p of ['/', '/index.html', '/styles.css', '/assets/videos/posterimagevideo-og.jpg',
+                       '/../package.json', '/../../../etc/passwd', '/%E0%A4%A', '/no-such-asset.css']) {
+        out[p] = await get(port, p);
+      }
+      server.close();
+      process.stdout.write(JSON.stringify(out));
+    })().catch((e) => { process.stderr.write(e.message); process.exit(1); });
+  `);
+  let probe = {};
+  try {
+    probe = JSON.parse(execSync(`node ${JSON.stringify(probeScript)}`, { cwd: ROOT, stdio: 'pipe', timeout: 30000 }).toString());
+  } catch (e) {
+    fail('check-render.js', 'static server probe failed: ' + String((e.stderr || e.message)).split('\n')[0]);
+  }
+  const expected = {
+    '/': /^200 text\/html/,
+    '/index.html': /^200 text\/html/,
+    '/styles.css': /^200 text\/css/,
+    '/assets/videos/posterimagevideo-og.jpg': /^200 image\/jpeg/,
+    '/../package.json': /^404/,
+    '/../../../etc/passwd': /^404/,
+    '/%E0%A4%A': /^400/, // malformed percent-encoding, not a crash
+    '/no-such-asset.css': /^404/
+  };
+  for (const [p, want] of Object.entries(expected)) {
+    if (!(p in probe)) continue; // probe itself failed; already reported
+    if (want.test(probe[p])) ok(`GET ${p} -> ${probe[p]}`);
+    else fail('check-render.js', `GET ${p} -> ${probe[p]} (want ${want})`);
+  }
+  fs.rmSync(probeDir, { recursive: true, force: true });
 }
 
 

@@ -33,6 +33,42 @@ const MIME = {
 
 let failures = 0;
 
+function isWithin(root, file) {
+  const rel = path.relative(root, file);
+  return rel !== '..' && !rel.startsWith('..' + path.sep) && !path.isAbsolute(rel);
+}
+
+// Build the URL -> file map served by the test server. Request paths are
+// untrusted (the pages served here come from the branch/PR under test), so
+// the server never builds a path from req.url: it only ever looks one up in
+// this index, which is built from what is actually on disk (CWE-22,
+// js/path-injection). Symlinks are skipped and every entry is stored as its
+// real path, so a committed link cannot point outside the site either.
+function indexSite(dir) {
+  const root = fs.realpathSync(dir);
+  const files = new Map();
+  const walk = (current) => {
+    for (const entry of fs.readdirSync(current, { withFileTypes: true })) {
+      const full = path.join(current, entry.name);
+      if (entry.isDirectory()) {
+        walk(full);
+        continue;
+      }
+      if (!entry.isFile()) continue;
+      let real;
+      try {
+        real = fs.realpathSync(full);
+      } catch {
+        continue;
+      }
+      if (!isWithin(root, real)) continue;
+      files.set('/' + path.relative(dir, full).split(path.sep).join('/'), real);
+    }
+  };
+  walk(dir);
+  return files;
+}
+
 function fail(page, msg) {
   console.error(`  FAIL ${page}: ${msg}`);
   failures++;
@@ -43,16 +79,21 @@ function ok(msg) {
 }
 
 function serve() {
+  const files = indexSite(SITE);
   return new Promise((resolve, reject) => {
     const server = http.createServer((req, res) => {
-      let urlPath = decodeURIComponent(req.url.split('?')[0]);
-      if (urlPath.endsWith('/')) urlPath += 'index.html';
-      const file = path.resolve(SITE, '.' + urlPath);
-      // Stay inside SITE: a prefix test would accept /site-evil/x, and the
-      // pages served here come from the branch/PR under test.
-      const rel = path.relative(SITE, file);
-      const inside = rel !== '..' && !rel.startsWith('..' + path.sep) && !path.isAbsolute(rel);
-      if (!inside || !fs.existsSync(file) || !fs.statSync(file).isFile()) {
+      let urlPath;
+      try {
+        urlPath = decodeURIComponent(req.url.split('?')[0]);
+      } catch {
+        // Malformed percent-encoding: decodeURIComponent throws.
+        res.writeHead(400);
+        res.end('bad request');
+        return;
+      }
+      if (urlPath === '' || urlPath.endsWith('/')) urlPath += 'index.html';
+      const file = files.get(urlPath);
+      if (!file) {
         res.writeHead(404);
         res.end('not found');
         return;
@@ -175,7 +216,11 @@ async function main() {
   process.exit(failures === 0 ? 0 : 1);
 }
 
-main().catch((e) => {
-  console.error('FATAL', e.message);
-  process.exit(1);
-});
+module.exports = { indexSite, serve };
+
+if (require.main === module) {
+  main().catch((e) => {
+    console.error('FATAL', e.message);
+    process.exit(1);
+  });
+}

@@ -348,7 +348,20 @@ The GitHub Actions workflow (`.github/workflows/ci.yml`) runs these gates agains
 
 `scripts/check-links.js` takes the site directory as an optional argument (defaults to `site`).
 
-Reference values come from the files under test (the HTML pages, `manifest.json`, `sitemap.xml`), so on a pull request the PR author controls them. Every reference must therefore resolve *inside* the scanned directory: a `..` (or a symlink) that escapes it is reported as "resolves outside the site directory" and is never probed. Otherwise the `FAIL` lines become a file-existence oracle for arbitrary paths on the machine running the check (the CI runner, CWE-22). The same rule applies to the local static server in `check-render.js`. `npm test` guards both the rejection and the in-site behaviour (see "check-links containment checks").
+Reference values come from the files under test (the HTML pages,
+`manifest.json`, `sitemap.xml`), so on a pull request the PR author controls
+them. Every reference must therefore resolve *inside* the scanned directory: a
+`..` (or a symlink) that escapes it is reported as "resolves outside the site
+directory" and is never probed. Otherwise the `FAIL` lines become a
+file-existence oracle for arbitrary paths on the machine running the check (the
+CI runner, CWE-22). The same rule applies to the local static server in
+`check-render.js`, and there it is enforced more strictly: the server indexes
+the files that exist in `site/` at startup (skipping symlinks) and a request
+path is only ever a lookup key into that index, never turned into a filesystem
+path. `npm test` guards both the rejection and the in-site behaviour for
+`check-links.js`, and the index plus a real HTTP round-trip for
+`check-render.js` (see "check-links containment checks" and "check-render
+server containment checks").
 
 The scanning itself must stay linear in file size, for the same reason: no adjacent quantifiers over overlapping character classes, and no lazy `[\s\S]*?` scan restarting from every opener (CWE-1333). `sitemap.xml` is therefore parsed with `<loc>([^<]*)<\/loc>` plus `trim()` instead of `<loc>\s*([^<]+?)\s*<\/loc>`, and `test.js` strips HTML comments with `indexOf` instead of `/<!--[\s\S]*?-->/g`. Both old forms took quadratic time on a single PR-controlled file (8 kB of spaces in a `<loc>` cost ~50 s; 640 kB of unclosed `<!--` cost ~20 s). `npm test` fails if the sitemap pattern becomes ambiguous again.
 
