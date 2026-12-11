@@ -59,7 +59,8 @@ Essential context for any change:
   page's CSP allows a third-party host or references an external
   script/img/stylesheet/preconnect. For traffic numbers, use the Apache
   access logs.
-- CI (`.github/workflows/ci.yml`) runs `npm test`,
+- CI (`.github/workflows/ci.yml`) runs `npm audit --audit-level=high`,
+  `npm test`,
   `node scripts/check-links.js site`, `npm run test:render` (headless-Chrome
   first-paint check) and Lighthouse budgets (`lighthouserc.json`, served
   from `site/`) on every push/PR to main. Note: `test:render` currently

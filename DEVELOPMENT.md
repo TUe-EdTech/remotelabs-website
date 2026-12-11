@@ -52,7 +52,8 @@ This guide provides comprehensive documentation for the Remote Labs website at E
 ### Prerequisites
 - Basic knowledge of HTML, CSS, and JavaScript
 - Text editor (VS Code recommended)
-- Node.js (for the test and tooling scripts)
+- Node.js 22.19+ (for the test and tooling scripts; `@lhci/cli` 0.17.0
+  requires it, CI uses Node 24)
 - Git (for version control)
 
 ### Setup Instructions
@@ -334,10 +335,13 @@ If not using the build (not recommended):
 
 The GitHub Actions workflow (`.github/workflows/ci.yml`) runs these gates against `site/` on every push/PR to `main`:
 
-1. `npm test` (repo root) — JS syntax, CSP without `unsafe-inline`, version consistency between VERSION and site/, render-blocking stylesheet link guards
-2. `npm run test:render` — `check-render.js` serves `site/` and loads each page in headless Chrome, asserting the stylesheet applies at first paint and after load (catches an unstyled ship like v2.1.20, where the page's inline CSS was swallowed by an HTML comment while all static checks passed)
-3. `node scripts/check-links.js site` — every local link, asset, manifest icon and sitemap URL must resolve to a real file; every in-page anchor (including SVG `<use>` icon refs) must have a matching id
-4. Lighthouse CI (`lighthouserc.json`, `staticDistDir: ./site`) — minimum scores: performance >= 0.7 (median of 3 runs via `numberOfRuns`, to absorb shared-runner variance; dragged down by the 8.9 MB hero video), accessibility >= 0.9, best-practices >= 0.9, SEO >= 0.9
+1. `npm audit --audit-level=high` — known vulnerabilities in the dev
+   dependency tree must be gone (`@lhci/cli` 0.17.0 removed the
+   `chrome-launcher` 0.13 -> `rimraf` 3 -> `glob` 7 chain)
+2. `npm test` (repo root) — JS syntax, CSP without `unsafe-inline`, version consistency between VERSION and site/, render-blocking stylesheet link guards
+3. `npm run test:render` — `check-render.js` serves `site/` and loads each page in headless Chrome, asserting the stylesheet applies at first paint and after load (catches an unstyled ship like v2.1.20, where the page's inline CSS was swallowed by an HTML comment while all static checks passed)
+4. `node scripts/check-links.js site` — every local link, asset, manifest icon and sitemap URL must resolve to a real file; every in-page anchor (including SVG `<use>` icon refs) must have a matching id
+5. Lighthouse CI (`lighthouserc.json`, `staticDistDir: ./site`) — minimum scores: performance >= 0.7 (median of 3 runs via `numberOfRuns`, to absorb shared-runner variance; dragged down by the 8.9 MB hero video), accessibility >= 0.9, best-practices >= 0.9, SEO >= 0.9
 
    **Standing decision (commit `5d785a50`): the original hero video stays — do not
    re-propose re-encoding or trimming it.** The 8.9 MB `hero-loop.mp4` is already

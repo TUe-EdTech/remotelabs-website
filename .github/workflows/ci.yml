@@ -43,5 +43,8 @@ jobs:
         # @lhci/cli is a devDependency pinned by package-lock.json (npm ci
         # above), so the runner executes the lockfile version, not a
         # runtime-resolved tag. Commit of the published release:
-        # b0c42f47e6abef0801e90e7ef54e2b22c4c1443f (v0.16.1).
+        # 13c132defd4109f1c226154b94467f9fb0db6eca (v0.17.0).
+        # v0.17.0 is also what drops chrome-launcher 0.13 -> rimraf 3 -> glob 7
+        # from the tree (Dependabot: glob's ignore-brace bypass, GHSA). Do not
+        # downgrade below it without re-checking `npm audit`.
         run: node node_modules/@lhci/cli/src/cli.js autorun --config=lighthouserc.json
