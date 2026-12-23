@@ -8,7 +8,7 @@
 //   4. Loading placeholders for lazy media (image shimmer)
 //   5. Smooth scrolling for in-page anchors
 //   6. Service worker registration (after page load, http/https only)
-//   7. Block right-click save on the experiment setup photos
+//   7. Block right-click save on the experiment setup photos and videos
 (function () {
   'use strict';
 
@@ -228,7 +228,7 @@
   // -----------------------------------------------------------------------
 
   // -----------------------------------------------------------------------
-  // 7. Experiment setup photos: no right-click save, no drag
+  // 7. Casual-copy deterrents: experiment setup photos and videos
   // -----------------------------------------------------------------------
 
   // Deter casual copying of the setup photos: no context menu, no drag.
@@ -240,8 +240,20 @@
     });
   }
 
+  // Same idea for the videos: no right-click "Save video as...". The
+  // controlsList="nodownload" / disablePictureInPicture attributes are in
+  // index.html. shortcut: cosmetic only - the .mp4 URL stays directly
+  // fetchable and devtools still works; real prevention needs DRM or a
+  // streaming host, which this static site does not have.
+  function protectVideos() {
+    document.querySelectorAll('video').forEach((video) => {
+      video.addEventListener('contextmenu', (e) => e.preventDefault());
+    });
+  }
+
   function init() {
     protectSetupImages();
+    protectVideos();
     setupHeroVideoDataSaver();
     setupHeroVideoControls();
     setupBackButton();

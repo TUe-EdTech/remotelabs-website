@@ -32,3 +32,11 @@ Lighthouse performance budget stays at 0.7. See DEVELOPMENT.md.
    the same check on consecutive runs, so the first-paint detection in
    `check-render.js` is the likely culprit rather than `privacy.html`
    missing the inline critical CSS that keeps `index.html` styled.
+
+4. **Video download deterrents vs. the CC BY-SA 4.0 content license** -
+   v2.2.4 adds casual-copy deterrents to the videos (no right-click save,
+   `controlsList="nodownload"`, no picture-in-picture) while
+   `CONTENT-LICENSE.md` still licenses the videos under CC BY-SA 4.0,
+   which expressly permits downloading and sharing. The deterrents are
+   cosmetic only (the .mp4 URLs stay directly fetchable). Open question:
+   exclude the videos from the CC license, or drop the deterrents.
